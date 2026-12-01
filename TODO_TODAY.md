@@ -34,7 +34,7 @@ milestone.
       the saved CMA-ES incumbent. Add a regression test: if every sampled
       first-generation candidate is worse, the saved best remains the center.
       (Implemented and smoke-tested 2026-11-20.)
-- [ ] **Us:** Design one equal-budget 150-ns continuation comparison from the
+- [x] **Us:** Design one equal-budget 150-ns continuation comparison from the
       same saved flux pulse: carry over final sigma, choose a fixed small
       sigma, and use the current heuristic. Record initial-center score,
       best-ever score, final sigma, evaluations, and wall time.

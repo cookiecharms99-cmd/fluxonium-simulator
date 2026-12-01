@@ -11,6 +11,7 @@ This repository belongs to a physics student working with Dr. Fu on fluxonium ac
 - .
 - Use `References/Code/` to understand the professor's baseline. Do not modify reference code unless explicitly asked; adapt or compare it elsewhere.
 - Treat calibrated experimental values as authoritative when their provenance is known. Use scqubits to construct operators, eigenstates, and model checks, but do not silently replace measured values with simulated values.
+- Emphasize performance over clean code but if code feels spaghetti feel free to leave comments or a report explaining changes in conversation or disk.
 
 ## Physics conventions
 

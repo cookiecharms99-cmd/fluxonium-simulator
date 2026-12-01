@@ -94,21 +94,9 @@ clock rate alone.
    status.
 3. **New charge modes:** `free_fourier`, additive calibrated correction, and
    `calibrated_times_one_plus_fourier_correction` now have waveform-level
-   tests. The last mode is explicitly a *dimensionless modulation*, so zero
+   tests. The last mode is explicitly a _dimensionless modulation_, so zero
    coefficients reproduce the calibrated tone. They still need declared
    experimental configs and a physical amplitude decision before launch.
 4. **Cross-duration transfer:** weights are basis/duration-specific. Preserve
    a physical waveform with explicit resampling/projection rather than copying
    coefficient vectors across durations.
-
-## Immediate next task
-
-Make the new charge modes testable and scientifically comparable first:
-
-1. clean the carrier/envelope implementation and add waveform-level tests;
-2. define configs and an experimental hypothesis for free versus additive and
-   multiplicative charge control;
-3. only then submit an equal-budget cutoff-20 charge-mode comparison.
-
-In parallel, review and submit the equal-budget warm-start sigma comparison.
-See `TODO_TODAY.md` for the ordered tasks, commands, and ownership.
