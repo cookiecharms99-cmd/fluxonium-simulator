@@ -19,7 +19,7 @@ reproducibility. Do not reintroduce a duplicate reference simulator.
 
 The repository interface is now the `Justfile`: run `just manual` for the
 short manual. `main/flux.py` was intentionally removed. The latest verified
-suite result is **37 passed, 1 skipped**.
+suite result is **46 passed, 1 skipped**.
 
 ## Physics conventions that must not drift
 
@@ -97,6 +97,10 @@ clock rate alone.
    tests. The last mode is explicitly a _dimensionless modulation_, so zero
    coefficients reproduce the calibrated tone. They still need declared
    experimental configs and a physical amplitude decision before launch.
-4. **Cross-duration transfer:** weights are basis/duration-specific. Preserve
-   a physical waveform with explicit resampling/projection rather than copying
-   coefficient vectors across durations.
+4. **Cross-duration transfer:** warm starts now load the parent artifact's
+   sampled `external_phase` and `charge_drive`, resample by normalized protocol
+   time, then least-squares-project them into the child flux/charge bases.
+   This supports dimension and charge-mode mismatches without copying packed
+   coefficients. Same-duration transfers reproduce representable waveforms;
+   across durations, calibrated-carrier charge pulses are necessarily an
+   approximate time-warped guess because the carrier phase changes.

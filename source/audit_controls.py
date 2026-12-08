@@ -6,13 +6,18 @@ import argparse
 import copy
 import csv
 import json
+import sys
 from pathlib import Path
 from time import perf_counter
 
 import numpy as np
-from simulator import FluxoniumResetSimulator
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from source.simulator import FluxoniumResetSimulator  # noqa: E402
+
 DEFAULT_RUNS_DIRECTORY = PROJECT_ROOT / "data" / "output" / "cmaes"
 DEFAULT_CUTOFFS = (
     5,

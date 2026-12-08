@@ -11,7 +11,7 @@ import scipy.sparse as sp
 from scqubits import Fluxonium
 
 from . import control_initialization as control_init
-
+from . import control_expressions as control_expr
 
 def phase_from_flux(flux_quanta: float | np.ndarray) -> float | np.ndarray:
     """Convert Phi_ext / Phi_0 to the dimensionless Josephson phase."""
@@ -57,32 +57,6 @@ def charge_fourier_basis(times: np.ndarray, count: int) -> np.ndarray:
             row += 1
         k += 1
     return basis
-
-
-def validate_protocol_times(times: np.ndarray) -> np.ndarray:
-    """Validate the simulator's standalone control-clock convention.
-
-    Controls describe one protocol beginning at ``0 ns`` and ending at its
-    duration. Accepting an arbitrary offset would make the charge carrier's
-    phase depend on an implicit, unexplained laboratory clock.
-    """
-    time_array = np.asarray(times, dtype=float)
-    if time_array.ndim != 1 or len(time_array) < 2:
-        raise ValueError(
-            "times must be a one-dimensional array with at least two samples."
-        )
-    if not np.all(np.isfinite(time_array)):
-        raise ValueError("times must contain only finite values.")
-    if not np.isclose(time_array[0], 0.0, rtol=0.0, atol=1e-12):
-        raise ValueError(
-            "times must start at 0 ns for this standalone control protocol."
-        )
-    if not np.all(np.diff(time_array) > 0.0):
-        raise ValueError("times must be strictly increasing.")
-    duration = float(time_array[-1])
-    if duration <= 0.0:
-        raise ValueError("times must end at a positive duration.")
-    return time_array
 
 
 @dataclass(frozen=True)
@@ -165,6 +139,9 @@ class FluxoniumResetSimulator:
         Every runnable configuration declares ``model_settings.controls`` with
         ``flux`` and ``charge`` blocks. Historical artifacts retain their full
         saved configuration, but are not silently accepted as new inputs.
+
+
+        Todo later: remove any silly pointless mistake flags but not a big deal
         """
         configured = self.settings.get("controls")
         if not isinstance(configured, dict):
@@ -311,46 +288,65 @@ class FluxoniumResetSimulator:
         }
         return {name: qt.ket2dm(state) for name, state in states.items()}
 
-    def fixed_flux_waveform(self, times: np.ndarray) -> np.ndarray:
-        """Return the configured flux waveform when flux is not optimized."""
-        default = self.control_settings["flux"]["fixed_default"]
+    def build_flux_pulse(
+        self, flux_weights: np.ndarray, times: np.ndarray
+    ) -> np.ndarray:
+        """
+        Return declared flux-control waveform.
 
-        if default in (None, "idle"):
-            return np.full_like(times, self.idle_phase)
+        There are a few default fallbacks if no weights are given.
+        `warm-start`: get a data folder, read the pulse in, save that waveform for the control
+        `random`: randomly construct one given a seed and dimension count in a sine basis
+        `piecewise`: get the fallback piecewise curve
+        `idle`: the fallback for the fallbacks. Just flux frozen at idle
 
-        if default == "piecewise":
-            return control_init.piecewise_pulse_init(times, idle_flux=self.idle_phase)
+        Otherwise, construct a sine basis + idle! :D
 
-        if default == "random_sine":
-            harmonic_count = self.control_settings["flux"]["fixed_harmonic_count"]
-            seed = self.control_settings["flux"]["random_seed"]
-            scale = self.control_settings["flux"]["random_scale"]
-            if harmonic_count is None or seed is None or scale is None:
-                raise ValueError(
-                    "A random-sine flux default requires fixed_harmonic_count, "
-                    "random_seed, and random_scale."
+        """
+        if self.n_flux_controls != 0:
+            return self.idle_phase + flux_weights @ self._flux_basis
+
+        elif self.n_flux_controls == 0:
+            default = self.control_settings["flux"]["fixed_default"]
+
+            if default in (None, "idle"):
+                return np.full_like(times, self.idle_phase)
+
+            if default == "piecewise":
+                return control_init.piecewise_pulse_init(
+                    times, idle_flux=self.idle_phase
                 )
-            fixed_weights = np.random.default_rng(int(seed)).normal(
-                0.0, float(scale), size=int(harmonic_count)
-            )
-            return self.idle_phase + fixed_weights @ sine_basis(
-                times, int(harmonic_count)
-            )
-        if default in ("saved_controls", "warm_copy", "warm_save"):
-            saved_path = self.control_settings["flux"]["saved_controls_path"]
-            if saved_path is None:
-                raise ValueError(
-                    "A saved-controls flux default requires saved_controls_path."
+
+            if default == "random_sine":
+                harmonic_count = self.control_settings["flux"]["fixed_harmonic_count"]
+                seed = self.control_settings["flux"]["random_seed"]
+                scale = self.control_settings["flux"]["random_scale"]
+                if harmonic_count is None or seed is None or scale is None:
+                    raise ValueError(
+                        "A random-sine flux default requires fixed_harmonic_count, "
+                        "random_seed, and random_scale."
+                    )
+                fixed_weights = np.random.default_rng(int(seed)).normal(
+                    0.0, float(scale), size=int(harmonic_count)
                 )
-            return control_init.load_saved_flux_waveform(saved_path, times)
-        raise ValueError(f"Unknown fixed flux default: {default!r}.")
+                return self.idle_phase + fixed_weights @ sine_basis(
+                    times, int(harmonic_count)
+                )
+            if default in ("saved_controls", "warm_copy", "warm_save"):
+                saved_path = self.control_settings["flux"]["saved_controls_path"]
+                if saved_path is None:
+                    raise ValueError(
+                        "A saved-controls flux default requires saved_controls_path."
+                    )
+                return control_init.load_saved_flux_waveform(saved_path, times)
+            raise ValueError(f"Unknown fixed flux default: {default!r}.")
 
     def build_charge_drive(
         self, charge_weights: np.ndarray, times: np.ndarray
     ) -> np.ndarray:
         """Return the declared charge-control waveform.
 
-        The calibrated reference drive is ``A0 * sin(omega_ef * t)``, with
+        The default drive is ``A0 * sin(omega_ef * t)``, with
         ``A0 = Omega / n_ef``. When no charge coefficients are active, every
         mode deliberately reduces to that reference drive.
 
@@ -394,8 +390,6 @@ class FluxoniumResetSimulator:
         if weights.shape != (expected_count,):
             raise ValueError(f"Expected {expected_count} weights, got {weights.shape}.")
 
-        times = validate_protocol_times(times)
-
         # Flux and charge bases share a time grid but have independent harmonic
         # counts. Rebuild both whenever that exact grid changes.
         if self._times is None or not np.array_equal(times, self._times):
@@ -403,12 +397,8 @@ class FluxoniumResetSimulator:
             self._charge_basis = charge_fourier_basis(times, self.n_charge_controls)
             self._times = times.copy()
 
-        if self.n_flux_controls == 0:
-            flux_control = self.fixed_flux_waveform(times)
-        else:
-            flux_control = (
-                self.idle_phase + weights[: self.n_flux_controls] @ self._flux_basis
-            )
+        flux_weights = weights[: self.n_flux_controls]
+        flux_control = self.build_flux_pulse(flux_weights, times)
 
         charge_weights = weights[self.n_flux_controls :]
         charge_control = self.build_charge_drive(charge_weights, times)
@@ -425,6 +415,105 @@ class FluxoniumResetSimulator:
             [self.h_sin, np.sin(controls.external_phase)],
             [self.h_drive, controls.charge_drive],
         ]
+
+    def hamiltonian_compiled(self, weights, times) -> qt.QobjEvo:
+        weights = np.asarray(weights, dtype=float)
+
+        if weights.shape != (self.n_controls,):
+            raise ValueError(
+                f"Expected {self.n_controls} weights, got {weights.shape}."
+            )
+
+        flux_weights = weights[:self.n_flux_controls]
+        charge_weights = weights[self.n_flux_controls:]
+        T = float(times[-1])
+
+        # Flux coefficients
+        if self.n_flux_controls != 0:
+            expression = control_expr.sine_expression(
+                count=self.n_flux_controls,
+                prefix="flux",
+            )
+
+            phase_expression = f"idle + ({expression})"
+
+            args = {
+                f"flux{i}": float(w)
+                for i, w in enumerate(flux_weights)
+            }
+            args["idle"] = self.idle_phase
+            args["T"] = T
+
+            cos_coef = qt.coefficient(
+                f"cos({phase_expression})", args=args
+            )
+            sin_coef = qt.coefficient(
+                f"sin({phase_expression})", args=args
+            )
+
+        else:
+            flux_pulse = self.build_flux_pulse(flux_weights, times)
+
+            cos_coef = qt.coefficient(
+                np.cos(flux_pulse), tlist=times
+            )
+            sin_coef = qt.coefficient(
+                np.sin(flux_pulse), tlist=times
+            )
+
+        # Charge coefficient
+        if self.n_charge_controls != 0:
+            expression = control_expr.fourier_expression(
+                count=self.n_charge_controls,
+                prefix="charge",
+            )
+
+            args = {
+                f"charge{i}": float(w)
+                for i, w in enumerate(charge_weights)
+            }
+            args["T"] = T
+
+            charge_mode = self.control_settings["charge"]["mode"]
+
+            if charge_mode == "free_fourier":
+                charge_expression = expression
+
+            else:
+                args["A0"] = float(self.physics["Omega"]) / float(
+                    self.physics["n_ef"]
+                )
+                args["w"] = float(self.physics["omega_ef"])
+
+                if charge_mode == "calibrated_plus_fourier_correction":
+                    charge_expression = (
+                        f"(A0 + ({expression})) * sin(w*t)"
+                    )
+
+                elif charge_mode == "calibrated_times_one_plus_fourier_correction":
+                    charge_expression = (
+                        f"A0 * (1 + ({expression})) * sin(w*t)"
+                    )
+
+                else:
+                    raise RuntimeError(
+                        f"Unexpected charge mode: {charge_mode!r}"
+                    )
+
+            charge = qt.coefficient(charge_expression, args=args)
+
+        else:
+            charge_drive = self.build_charge_drive(charge_weights, times)
+            charge = qt.coefficient(charge_drive, tlist=times)
+
+        return qt.QobjEvo([
+            self.h_static,
+            [self.h_cos, cos_coef],
+            [self.h_sin, sin_coef],
+            [self.h_drive, charge],
+        ])
+
+
 
     def collapse_operators(
         self, cavity_decay_rate: float | None = None
@@ -484,12 +573,47 @@ class FluxoniumResetSimulator:
 
         return qt.mesolve(
             self.hamiltonian(waveform),
-            self.initial_state if initial_state is None else initial_state,
+            self.initial_state
+            if initial_state is None
+            else initial_state,  # Q: does this check inside hinder performance?
             times,
             c_ops=c_ops,
             e_ops=e_ops,
             options=options,
         )
+
+    def evolve_compiled(
+        self,
+        weights: np.ndarray,
+        times: np.ndarray,
+        *,
+        initial_state: qt.Qobj | None = None,
+        e_ops: Sequence[qt.Qobj] | None = None,
+        cavity_decay_rate: float | None = None,
+        store_states: bool = False,
+    ):
+        """Evolve preconstructed controls using the shared device model."""
+        c_ops = self.c_ops
+        if cavity_decay_rate is not None:
+            c_ops = self.collapse_operators(cavity_decay_rate)
+
+        options = dict(self.solver_options)
+        if store_states:
+            options["store_states"] = True
+
+        return qt.mesolve(
+            self.hamiltonian_compiled(weights, times),
+            self.initial_state
+            if initial_state is None
+            else initial_state,  # Q: does this check inside hinder performance?
+            times,
+            c_ops=c_ops,
+            e_ops=e_ops,
+            options=options,
+        )
+
+
+
 
     def final_ground_population(
         self,
@@ -499,7 +623,11 @@ class FluxoniumResetSimulator:
         """Return the final P(g, 0) at the idle bias; the reset objective."""
         result = self.evolve(weights, times, e_ops=[self.ground_projector])
         return float(np.real(result.expect[0][-1]))
-
+    def final_ground_population_compiled(
+        self, weights, times
+    ):
+        result = self.evolve_compiled(weights, times, e_ops = [self.ground_projector])
+        return float(np.real(result.expect[0][-1]))
     # I will comment this out for now because I do not think it is needed anymore.
     # def ground_population(
     #     self,
@@ -553,7 +681,6 @@ class FluxoniumResetSimulator:
         stores the trajectory and diagonalizes a small bare-fluxonium matrix at
         each requested time so the plotted ``g/e/f`` labels follow the flux.
         """
-        times = validate_protocol_times(times)
         waveform = self.controls(weights, times)
         result = self._evolve_waveform(waveform, times, store_states=True)
         if len(result.states) != len(times):

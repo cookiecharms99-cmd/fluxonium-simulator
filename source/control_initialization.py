@@ -88,6 +88,95 @@ def lst_sq_projection_flux(pulse: np.ndarray, basis_arr: np.ndarray, idle_phase=
     return weights_guess
 
 
+def resample_protocol_waveform(
+    source_times: np.ndarray,
+    source_waveform: np.ndarray,
+    target_times: np.ndarray,
+) -> np.ndarray:
+    """Resample one control waveform by normalized protocol time.
+
+    A source pulse on ``[0, T_source]`` is interpreted at equal fractional
+    progress through a target protocol on ``[0, T_target]``.  Consequently,
+    cross-duration warm starts are an explicit *time-warped waveform guess*,
+    not a claim that the original physical waveform was preserved in absolute
+    time.
+    """
+    source_times = np.asarray(source_times, dtype=float)
+    source_waveform = np.asarray(source_waveform, dtype=float)
+    target_times = np.asarray(target_times, dtype=float)
+    if (
+        source_times.ndim != 1
+        or source_waveform.ndim != 1
+        or target_times.ndim != 1
+        or len(source_times) != len(source_waveform)
+        or len(source_times) < 2
+        or len(target_times) < 2
+    ):
+        raise ValueError(
+            "Control waveforms and their time grids must be matching 1-D arrays."
+        )
+    # if (
+    #     not np.all(np.isfinite(source_times))
+    #     or not np.all(np.isfinite(source_waveform))
+    #     or not np.all(np.isfinite(target_times))
+    #     or source_times[-1] <= source_times[0]
+    #     or target_times[-1] <= target_times[0]
+    #     or not np.all(np.diff(source_times) > 0.0)
+    #     or not np.all(np.diff(target_times) > 0.0)
+    # ):
+    #     raise ValueError("Warm-start control grids must be finite and strictly increasing.")
+
+    source_progress = (source_times - source_times[0]) / (
+        source_times[-1] - source_times[0]
+    )
+    target_progress = (target_times - target_times[0]) / (
+        target_times[-1] - target_times[0]
+    )
+    return np.interp(target_progress, source_progress, source_waveform)
+
+
+def lst_sq_projection_charge_drive(
+    drive: np.ndarray,
+    basis_arr: np.ndarray,
+    carrier: np.ndarray,
+    calibrated_amplitude: float,
+    charge_mode: str,
+) -> np.ndarray:
+    """Fit a sampled physical charge drive into one declared target mode.
+
+    ``drive`` is the full Hamiltonian coefficient, not a source envelope. This
+    is intentional: a warm-start artifact transfers what was physically
+    applied, even when source and destination charge parameterizations differ.
+    """
+    drive = np.asarray(drive, dtype=float)
+    basis_arr = np.asarray(basis_arr, dtype=float)
+    carrier = np.asarray(carrier, dtype=float)
+    if basis_arr.ndim != 2 or basis_arr.shape[1] != len(drive):
+        raise ValueError(
+            "Charge basis must have one row per coefficient and one column per sample."
+        )
+    if carrier.shape != drive.shape:
+        raise ValueError("Charge carrier and drive must share the same sampled grid.")
+
+    calibrated_drive = calibrated_amplitude * carrier
+    if charge_mode == "free_fourier":
+        baseline = np.zeros_like(drive)
+        response_basis = basis_arr
+    elif charge_mode == "calibrated_plus_fourier_correction":
+        baseline = calibrated_drive
+        response_basis = basis_arr * carrier
+    elif charge_mode == "calibrated_times_one_plus_fourier_correction":
+        baseline = calibrated_drive
+        response_basis = calibrated_amplitude * basis_arr * carrier
+    else:
+        raise ValueError(f"Unknown charge-control mode: {charge_mode!r}.")
+
+    weights_guess, _, _, _ = np.linalg.lstsq(
+        response_basis.T, drive - baseline, rcond=None
+    )
+    return weights_guess
+
+
 if __name__ == "__main__":
     import matplotlib.pyplot as plt
 

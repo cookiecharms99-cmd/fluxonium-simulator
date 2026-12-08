@@ -15,14 +15,12 @@ This repository belongs to a physics student working with Dr. Fu on fluxonium ac
 
 ## Physics conventions
 
-- Distinguish external flux fraction from external phase: `external_phase = 2 * pi * external_flux_quanta`.
 - Half flux (`0.5 Phi_0`, phase `pi`) is the idle endpoint.
 - Quarter flux (`0.25 Phi_0`) is the experimental interaction neighborhood. The value `0.253980967 Phi_0` is a model-derived bare resonance; retain both meanings when relevant.
 - The state basis is the fixed fluxonium LC basis tensor the cavity Fock basis. Do not describe the fluxonium itself as harmonic merely because its matrices use an LC basis.
 - The intended pathway is `|e,0> -> |f,0> <-> |g,1> -> |g,0>`.
 - The practical initial state is a 50/50 incoherent mixture of `|g,0>` and `|e,0>`.
-- The reset objective is final `P(g,0)`, not a generic unspecified fidelity.
-- Keep the cavity collapse convention explicit: `L = sqrt(kappa) * (I tensor a)`. The origin and units of the current `kappa = 2*pi/40` still require confirmation.
+- The reset objective is final `P(g,0)`
 - Do not conceal the unresolved cycles/ns versus radians/ns convention. Flag it when it affects interpretation.
 
 ## Coding guidance
@@ -49,13 +47,11 @@ This repository belongs to a physics student working with Dr. Fu on fluxonium ac
 - Record random seed, runtime, objective-evaluation count, final population, duration, and output artifact location.
 - Keep the professor's CMA-ES result, the intuitive pulse, and new optimizers comparable under equal evaluation and wall-clock budgets.
 - Reinforcement learning is exploratory. Keep `mesolve` as the trusted reference until a reduced solver reproduces relevant trajectories and final populations within a declared tolerance.
-- A passing smoke run validates plumbing, not physical improvement. Do not call
-  the joint-control exploratory result professor-comparable; establish the
-  cutoff-20 fixed-charge reference scores first.
 
 ## Working style
 
 - Preserve unrelated local changes; this repository may have an intentionally dirty worktree.
 - Critique assumptions and suggest alternatives when useful, but label facts, inferences, and open questions separately.
-- Prefer small, testable changes and explain what was changed, why, and how it was checked.
+- explain what was changed, why, and how it was checked.
 - Keep the project's friendly tone while using precise physics terminology in code and documentation.
+- Emphasize performance over clean code but if code feels spaghetti feel free to leave comments or a report explaining changes in conversation or disk.

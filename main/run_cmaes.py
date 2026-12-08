@@ -44,6 +44,7 @@ from source.run_artifacts import (  # noqa: E402
 )
 from source.simulator import (
     FluxoniumResetSimulator,  # noqa: E402
+    charge_fourier_basis,
     sine_basis,
 )
 
@@ -78,7 +79,9 @@ def evaluate_protocol_center(
 
 
 def sqrt_loss_sigma0(
-    initial_fidelity: float | None = None, default_sigma0: float = 0.3, min_sigma0: float = 0.015
+    initial_fidelity: float | None = None,
+    default_sigma0: float = 0.3,
+    min_sigma0: float = 0.015,
 ) -> float:
     """Scale sigma0 as sqrt(initial infidelity), with conservative limits."""
     if initial_fidelity is not None and initial_fidelity > 0.50:
@@ -134,7 +137,9 @@ def select_sigma0(
     if mode == "sqrt_loss":
         if fixed_sigma0 is not None:
             raise ValueError("--sigma0 is only valid with --sigma0-mode fixed.")
-        return sqrt_loss_sigma0(initial_fidelity), "sqrt_loss(initial_center_population)"
+        return sqrt_loss_sigma0(
+            initial_fidelity
+        ), "sqrt_loss(initial_center_population)"
 
     if mode == "fixed":
         if fixed_sigma0 is None:
@@ -175,7 +180,9 @@ def apply_control_overrides(physics_config: dict, args: argparse.Namespace) -> N
         flux["fixed_default"] = args.fixed_flux
     if args.saved_flux_controls is not None:
         if args.fixed_flux not in (None, "saved_controls"):
-            raise ValueError("--saved-flux-controls requires --fixed-flux saved_controls.")
+            raise ValueError(
+                "--saved-flux-controls requires --fixed-flux saved_controls."
+            )
         flux["fixed_default"] = "saved_controls"
         flux["saved_controls_path"] = args.saved_flux_controls
     if args.fixed_flux_harmonic_count is not None:
@@ -202,6 +209,50 @@ def apply_control_overrides(physics_config: dict, args: argparse.Namespace) -> N
             )
 
 
+def load_warm_start_controls(
+    warm_start_path: str | Path,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Load and validate the physical controls stored beside warm-start weights."""
+    weights_path = Path(warm_start_path)
+    run_directory = weights_path.parent
+    config_path = run_directory / "physics_config.json"
+    controls_path = run_directory / "controls.npz"
+    if not config_path.is_file() or not controls_path.is_file():
+        raise FileNotFoundError(
+            "A projected warm start requires physics_config.json and controls.npz "
+            f"beside {weights_path.name}."
+        )
+
+    source_config = load_json(config_path)
+    try:
+        source_controls = source_config["model_settings"]["controls"]
+        source_count = int(source_controls["flux"]["coefficient_count"]) + int(
+            source_controls["charge"]["coefficient_count"]
+        )
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(
+            f"Warm-start config {config_path} does not use the active controls schema."
+        ) from error
+
+    source_weights = np.asarray(np.load(weights_path, allow_pickle=False), dtype=float)
+    if source_weights.shape != (source_count,):
+        raise ValueError(
+            f"Warm-start weights have shape {source_weights.shape}, but their saved "
+            f"configuration declares {source_count} active coefficients."
+        )
+
+    with np.load(controls_path, allow_pickle=False) as controls:
+        try:
+            times = np.asarray(controls["times"], dtype=float)
+            external_phase = np.asarray(controls["external_phase"], dtype=float)
+            charge_drive = np.asarray(controls["charge_drive"], dtype=float)
+        except KeyError as error:
+            raise ValueError(
+                f"Warm-start controls {controls_path} are missing {error.args[0]!r}."
+            ) from error
+    return times, external_phase, charge_drive
+
+
 def fill_initial_weights(
     simulator: FluxoniumResetSimulator,
     initialization: str,
@@ -209,8 +260,8 @@ def fill_initial_weights(
     times: np.ndarray,
     initial_weights: np.ndarray,
     warm_start_path: str | Path | None = None,
-) -> None:
-    """Fill this configuration's CMA-ES center using one declared scheme."""
+) -> str | None:
+    """Fill this configuration's CMA-ES center and report any transfer method."""
     if initial_weights.shape != (simulator.n_controls,):
         raise ValueError(
             f"Expected {simulator.n_controls} initial weights, got "
@@ -255,19 +306,63 @@ def fill_initial_weights(
             raise FileNotFoundError(
                 f"Warm-start weights file does not exist: {source_path}"
             )
-        source_weights = np.asarray(
-            np.load(source_path, allow_pickle=False), dtype=float
+        source_times, source_flux, source_charge = load_warm_start_controls(source_path)
+        same_duration = np.isclose(
+            source_times[-1] - source_times[0], times[-1] - times[0]
         )
-        if source_weights.shape != initial_weights.shape:
-            raise ValueError(
-                "Warm-start weight shape does not match the selected control "
-                f"protocol: source {source_weights.shape}, expected "
-                f"{initial_weights.shape}. Projection between bases is not yet "
-                "implemented."
+        target_flux = control_init.resample_protocol_waveform(
+            source_times, source_flux, times
+        )
+        target_charge = control_init.resample_protocol_waveform(
+            source_times, source_charge, times
+        )
+
+        if simulator.n_flux_controls:
+            flux_basis = sine_basis(times, simulator.n_flux_controls)
+            initial_weights[: simulator.n_flux_controls] = (
+                control_init.lst_sq_projection_flux(
+                    target_flux, flux_basis, idle_phase=simulator.idle_phase
+                )
             )
-        initial_weights[:] = source_weights
+        else:
+            fixed_flux = simulator.controls(initial_weights, times).external_phase
+            if not np.allclose(fixed_flux, target_flux, rtol=1e-7, atol=1e-8):
+                raise ValueError(
+                    "The destination holds flux fixed, but its declared fixed waveform "
+                    "does not match the warm-start flux waveform."
+                )
+
+        if simulator.n_charge_controls:
+            charge_basis = charge_fourier_basis(times, simulator.n_charge_controls)
+            carrier = np.sin(float(simulator.physics["omega_ef"]) * times)
+            calibrated_amplitude = float(simulator.physics["Omega"]) / float(
+                simulator.physics["n_ef"]
+            )
+            initial_weights[simulator.n_flux_controls :] = (
+                control_init.lst_sq_projection_charge_drive(
+                    target_charge,
+                    charge_basis,
+                    carrier,
+                    calibrated_amplitude,
+                    simulator.control_settings["charge"]["mode"],
+                )
+            )
+        else:
+            fixed_charge = simulator.controls(initial_weights, times).charge_drive
+            if not np.allclose(fixed_charge, target_charge, rtol=1e-7, atol=1e-8):
+                raise ValueError(
+                    "The destination holds charge fixed, but its calibrated drive does "
+                    "not match the warm-start charge waveform."
+                )
+        return (
+            "same_duration_waveform_projection"
+            if same_duration
+            else "normalized_time_resampled_waveform_projection"
+        )
     else:
         raise ValueError(f"Unknown initialization scheme: {initialization!r}.")
+
+    return None
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -340,9 +435,9 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help=(
-            "Path to compatible .npy warm-start weights. Required only when "
-            "--initialization warm_start is selected; basis projection is not "
-            "yet supported."
+            "Path to a saved best_weights.npy. Its neighboring controls.npz is "
+            "resampled by normalized protocol time and projected into this run's "
+            "declared control basis."
         ),
     )
     parser.add_argument(
@@ -421,7 +516,7 @@ def main() -> None:
     coefficient_count = simulator.n_controls
 
     initial_weights = np.zeros(coefficient_count)
-    fill_initial_weights(
+    warm_start_transfer = fill_initial_weights(
         initialization=args.initialization,
         seed=args.seed,
         simulator=simulator,
@@ -475,7 +570,7 @@ def main() -> None:
                 args.warm_start if args.initialization == "warm_start" else None
             ),
             "warm_start_transfer": (
-                "direct_compatible_weight_copy"
+                warm_start_transfer
                 if args.initialization == "warm_start"
                 else None
             ),

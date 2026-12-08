@@ -11,6 +11,28 @@ milestone.
       the effective `physics_config.json` in each new run directory. Historical
       JSON artifacts remain self-contained inside their existing run data.
 
+## 0. Tonight: QuTiP Cython string-formulation experiment
+
+- [ ] **Jonathan + AI:** Record a clean "before" benchmark before editing
+      `source/simulator.py`:
+      `uv run python main/benchmark_simulator.py --run reference_6h_legacy_4776599 --campaign-generations 2 --campaign-workers 1 4`.
+- [ ] **Jonathan:** Implement rough draft of the QuTiP Cython string
+      formulation. Check early that `cython` + `gcc` are available (locally and
+      on Athene) and that QuTiP 5 compiles the string rather than falling back
+      to Python evaluation.
+- [ ] **AI:** Clean up the string implementation, document/add `cython` to
+      `pyproject.toml` if benchmarked faster, and verify physics equivalence
+      (`final_ground_population` and representative trajectories match the
+      array-based solver).
+- [ ] **Jonathan + AI:** Measure "after" performance (single-solve and
+      multi-worker mini-campaign) under matching settings and decide whether to
+      switch over.
+- [ ] **AI:** Integrate an initial compile/cache pre-warm step into
+      `main/run_cmaes.py` before spawning workers so parallel workers do not
+      race on Cython cache writes.
+- [ ] **Jonathan + AI:** Run the queued experiments in `experiment_queue.md`
+      (starting with the cutoff-20 A/B/C joint-control refinement comparison).
+
 ## 1. Make the new charge modes trustworthy before launching them
 
 - [x] **AI:** Review and clean the new charge-mode implementation in
@@ -41,32 +63,35 @@ milestone.
       `jobs_to_send/warm_start_sigma_compare.slurm` is prepared: its array
       compares parent-final sigma, square-root-loss sigma, and fixed 0.005
       over 200 generations at cutoff 20. Review, commit, and submit it.
-- [ ] **Later:** For cross-duration or cross-basis continuation, transfer the
+- [x] **Later:** For cross-duration or cross-basis continuation, transfer the
       _sampled physical waveform_ through an explicit projection/resampling
       procedure; never paste incompatible coefficient vectors.
+      Implemented 2026-12-02: flux and charge transfer from saved physical
+      waveforms into the destination bases. Cross-duration charge transfer is
+      a normalized-time guess and cannot generally preserve carrier phase.
 
 ## 3. Resolve the dimension / cutoff question with controlled evidence
 
 - [ ] **Us:** Write up the existing cutoff-15 150-ns flux-only sweep as an
       exploratory result: 20D 0.9896, 40D 0.7809, 60D 0.4307, 80D 0.2623.
-      Its seeds differed, so it does not isolate dimension alone.
+      Its seeds differed, so it does not isolate dimension alone. -> ignore it :3
 - [ ] **Jonathan + AI:** Run one controlled 20D-versus-40D comparison at
       cutoff 20 with the same seed and equal evaluation budget. Decide before
       launch whether sigma stays 0.3 per coordinate or scales as
       `0.3 * sqrt(20 / dimension)`.
 - [ ] **Us:** Finish cutoff-20/40 checks of saved poor 60D/80D candidates
       before interpreting unselected population as physical leakage. -> perhaps corrupted | deleted
-- [ ] **AI:** Fix or retire `scripts/run_150ns_random.sh`; its advertised
-      `flux_count` currently does not reach the runner as `--flux-count`.
+- [x] **AI:** Fix or retire `scripts/run_150ns_random.sh`; its advertised
+      `flux_count` currently does not reach the runner as `--flux-count`. -> Jonathan just deleted it because it used different seeds so it was a poor experiment.
 
 ## 4. Make performance comparisons interpretable
 
 - [ ] **Jonathan + AI:** Benchmark a single cutoff-20 evaluation and a small
       one-generation campaign on both laptop and an allocated Athene compute
       node, with matching cutoff, time grid, workers, and environment.
-- [ ] **Us:** Add a concise progress metric to run plots/reports: best reward
+- [x] **Us:** Add a concise progress metric to run plots/reports: best reward
       versus evaluations and versus elapsed wall time. This is an optimization
-      diagnostic, not a neural-network learning-rate claim.
+      diagnostic, not a neural-network learning-rate claim. -> half done by jonathan
 
 ## 5. Experimental discipline and project policy
 
@@ -80,11 +105,12 @@ milestone.
 
 ## Parked discussion prompts — worth thinking about before we overbuild
 
-- [ ] **Jonathan + AI:** Separate what is intrinsically difficult about joint
+- [x] **Jonathan + AI:** Separate what is intrinsically difficult about joint
       flux-plus-charge CMA-ES from what may be repairable engineering: scaling,
       initialization, covariance structure, staged/alternating optimization,
       or restart policy. Do not assume CMA-ES itself is the problem without an
-      equal-budget comparison.
+      equal-budget comparison. Discussion completed 2026-12-02; the concrete
+      cutoff-20 A/B/C comparison is queued in `experiment_queue.md`.
 - [ ] **Jonathan + AI:** Discuss why low-cutoff optimization may train poorly
       even when a _good saved pulse_ evaluates similarly at low and high
       cutoff. Poor/intermediate candidates can visit higher levels more
@@ -106,9 +132,10 @@ milestone.
       optimize flux first, then charge on a held physical waveform, then allow
       a deliberately small joint refinement. This is a hypothesis to compare
       against one-shot joint CMA-ES, not a conclusion yet.
+- [ ] **Us:** Discuss a potential cython hamiltonian version if applicable for performance.
 
-## Agentic Cleanup
+## Cleanup
 
 - [] unstale-ify instruction sets for any agents in AGENTS.md
 - [] make sure to emphasize that tests are not rigid | todo: separate pipeline functionality tests from correctness of pipeline tests | also make performance tests to gauge whether changes made hinder performance
-- []
+- [] add in what the full hamiltonian is for clarity in the README

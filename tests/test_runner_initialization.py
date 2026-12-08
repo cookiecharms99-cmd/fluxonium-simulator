@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -14,7 +17,7 @@ from main.run_cmaes import (
     load_parent_final_sigma,
     select_sigma0,
 )
-from source.simulator import sine_basis
+from source.simulator import charge_fourier_basis, sine_basis
 
 
 class TinySimulator:
@@ -26,6 +29,77 @@ class TinySimulator:
 
     def final_ground_population(self, weights, times) -> float:
         return 0.11
+
+
+class ProjectionSimulator:
+    """Small analytic control model for runner-level waveform-transfer tests."""
+
+    idle_phase = np.pi
+    physics = {"Omega": 0.213, "n_ef": 0.304437775, "omega_ef": 1.78991881}
+
+    def __init__(self, n_flux: int, n_charge: int, charge_mode: str):
+        self.n_flux_controls = n_flux
+        self.n_charge_controls = n_charge
+        self.n_controls = n_flux + n_charge
+        self.control_settings = {"charge": {"mode": charge_mode}}
+
+    def controls(self, weights: np.ndarray, times: np.ndarray):
+        flux = np.full_like(times, self.idle_phase)
+        if self.n_flux_controls:
+            flux += weights[: self.n_flux_controls] @ sine_basis(
+                times, self.n_flux_controls
+            )
+
+        amplitude = self.physics["Omega"] / self.physics["n_ef"]
+        carrier = np.sin(self.physics["omega_ef"] * times)
+        if not self.n_charge_controls:
+            charge = amplitude * carrier
+        else:
+            signal = weights[self.n_flux_controls :] @ charge_fourier_basis(
+                times, self.n_charge_controls
+            )
+            mode = self.control_settings["charge"]["mode"]
+            if mode == "free_fourier":
+                charge = signal
+            elif mode == "calibrated_plus_fourier_correction":
+                charge = (amplitude + signal) * carrier
+            else:
+                charge = amplitude * (1.0 + signal) * carrier
+        return SimpleNamespace(external_phase=flux, charge_drive=charge)
+
+
+def write_warm_start_artifact(
+    directory,
+    *,
+    source_flux_count: int,
+    source_charge_count: int,
+    times: np.ndarray,
+    external_phase: np.ndarray,
+    charge_drive: np.ndarray,
+):
+    """Write the minimal self-contained artifact required by a projected start."""
+    (directory / "physics_config.json").write_text(
+        json.dumps(
+            {
+                "model_settings": {
+                    "controls": {
+                        "flux": {"coefficient_count": source_flux_count},
+                        "charge": {"coefficient_count": source_charge_count},
+                    }
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    path = directory / "best_weights.npy"
+    np.save(path, np.zeros(source_flux_count + source_charge_count))
+    np.savez(
+        directory / "controls.npz",
+        times=times,
+        external_phase=external_phase,
+        charge_drive=charge_drive,
+    )
+    return path
 
 
 def test_runner_builds_piecewise_projected_center() -> None:
@@ -220,25 +294,88 @@ def test_sigma0_modes_are_explicit_and_recordable(tmp_path) -> None:
     assert "summary.json" in parent_source
 
 
-def test_runner_warm_start_copies_compatible_weights(tmp_path) -> None:
-    source_weights = np.linspace(-0.1, 0.2, TinySimulator.n_controls)
-    source_path = tmp_path / "parent_best_weights.npy"
-    np.save(source_path, source_weights)
-    child_weights = np.zeros_like(source_weights)
+def test_runner_warm_start_projects_flux_across_basis_sizes(tmp_path) -> None:
+    source_times = np.linspace(0.0, 150.0, 1001)
+    source_flux_weights = np.array([0.2, -0.1])
+    external_phase = np.pi + source_flux_weights @ sine_basis(source_times, 2)
+    simulator = ProjectionSimulator(4, 0, "calibrated_plus_fourier_correction")
+    target_times = np.linspace(0.0, 150.0, 501)
+    calibrated_charge = simulator.controls(np.zeros(simulator.n_controls), target_times).charge_drive
+    source_path = write_warm_start_artifact(
+        tmp_path,
+        source_flux_count=2,
+        source_charge_count=0,
+        times=source_times,
+        external_phase=external_phase,
+        charge_drive=simulator.controls(
+            np.zeros(simulator.n_controls), source_times
+        ).charge_drive,
+    )
+    child_weights = np.zeros(simulator.n_controls)
 
-    fill_initial_weights(
+    transfer = fill_initial_weights(
         initialization="warm_start",
         seed=1234,
-        simulator=TinySimulator(),
-        times=np.linspace(0.0, DEFAULT_DURATION, 11),
+        simulator=simulator,
+        times=target_times,
         initial_weights=child_weights,
         warm_start_path=source_path,
     )
 
-    np.testing.assert_array_equal(child_weights, source_weights)
+    assert transfer == "same_duration_waveform_projection"
+    np.testing.assert_allclose(
+        simulator.controls(child_weights, target_times).external_phase,
+        np.pi + source_flux_weights @ sine_basis(target_times, 2),
+        atol=2e-5,
+    )
+    np.testing.assert_allclose(
+        simulator.controls(child_weights, target_times).charge_drive,
+        calibrated_charge,
+    )
 
 
-def test_runner_warm_start_rejects_missing_or_incompatible_source(tmp_path) -> None:
+@pytest.mark.parametrize(
+    "charge_mode",
+    (
+        "free_fourier",
+        "calibrated_plus_fourier_correction",
+        "calibrated_times_one_plus_fourier_correction",
+    ),
+)
+def test_runner_warm_start_projects_physical_charge_drive(charge_mode, tmp_path) -> None:
+    simulator = ProjectionSimulator(0, 3, charge_mode)
+    source_times = np.linspace(0.0, 150.0, 1001)
+    target_times = np.linspace(0.0, 150.0, 501)
+    known_weights = np.array([0.2, -0.1, 0.05])
+    source_drive = simulator.controls(known_weights, source_times).charge_drive
+    source_path = write_warm_start_artifact(
+        tmp_path,
+        source_flux_count=0,
+        source_charge_count=1,
+        times=source_times,
+        external_phase=np.full_like(source_times, np.pi),
+        charge_drive=source_drive,
+    )
+    child_weights = np.zeros(simulator.n_controls)
+
+    fill_initial_weights(
+        initialization="warm_start",
+        seed=1234,
+        simulator=simulator,
+        times=target_times,
+        initial_weights=child_weights,
+        warm_start_path=source_path,
+    )
+
+    expected_drive = simulator.controls(known_weights, target_times).charge_drive
+    np.testing.assert_allclose(
+        simulator.controls(child_weights, target_times).charge_drive,
+        expected_drive,
+        atol=2e-5,
+    )
+
+
+def test_runner_warm_start_rejects_missing_or_incomplete_artifact(tmp_path) -> None:
     simulator = TinySimulator()
     common_arguments = {
         "initialization": "warm_start",
@@ -251,7 +388,7 @@ def test_runner_warm_start_rejects_missing_or_incompatible_source(tmp_path) -> N
     with pytest.raises(ValueError, match="--warm-start is required"):
         fill_initial_weights(**common_arguments)
 
-    mismatched_path = tmp_path / "wrong_size.npy"
-    np.save(mismatched_path, np.zeros(simulator.n_controls - 1))
-    with pytest.raises(ValueError, match="shape does not match"):
-        fill_initial_weights(**common_arguments, warm_start_path=mismatched_path)
+    incomplete_path = tmp_path / "wrong_size.npy"
+    np.save(incomplete_path, np.zeros(simulator.n_controls - 1))
+    with pytest.raises(FileNotFoundError, match="physics_config.json"):
+        fill_initial_weights(**common_arguments, warm_start_path=incomplete_path)

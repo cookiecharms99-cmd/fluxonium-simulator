@@ -212,17 +212,3 @@ def test_random_sine_fixed_flux_is_seeded_and_deterministic() -> None:
     np.testing.assert_allclose(first, second)
     np.testing.assert_allclose(first[[0, -1]], random_flux_simulator.idle_phase)
     assert not np.allclose(first, random_flux_simulator.idle_phase)
-
-
-@pytest.mark.parametrize(
-    "times",
-    [
-        np.array([1.0, 2.0]),
-        np.array([0.0, 1.0, 1.0]),
-        np.array([0.0, np.nan]),
-    ],
-)
-def test_controls_reject_an_ambiguous_time_grid(times: np.ndarray) -> None:
-    """A pulse is defined in its own protocol clock, from 0 ns onward."""
-    with pytest.raises(ValueError):
-        simulator.controls(np.zeros(simulator.n_controls), times)

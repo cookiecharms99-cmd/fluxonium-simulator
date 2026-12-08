@@ -39,7 +39,7 @@ for dim in 20 40 60 80; do
     --initialization piecewise_lstsq \
     --generations 300 \
     --popsize 16 \
-    --workers 16 \
+    --workers 16 \ # oops
     --flux-count "$dim"  \
     --seed "$dim" \
     --out-dir "data/output/cmaes/flux_150ns_dimtest_${dim}_${JOB_LABEL}"
