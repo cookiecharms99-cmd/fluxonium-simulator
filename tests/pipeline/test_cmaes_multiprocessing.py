@@ -12,7 +12,7 @@ from source.optimization.cmaes import evaluate_parallel, evaluate_serial
 from source.simulator import FluxoniumResetSimulator
 
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def small_physics_config() -> dict:

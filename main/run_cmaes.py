@@ -209,30 +209,54 @@ def apply_control_overrides(physics_config: dict, args: argparse.Namespace) -> N
             )
 
 
+def _warm_start_coefficient_count(run_directory: Path, weights_path: Path) -> int:
+    """Return the declared coefficient count from physics_config.json or legacy metadata."""
+    config_path = run_directory / "physics_config.json"
+    if config_path.is_file():
+        source_config = load_json(config_path)
+    else:
+        metadata_path = run_directory / "metadata.json"
+        if not metadata_path.is_file():
+            raise FileNotFoundError(
+                "A projected warm start requires physics_config.json (or legacy metadata.json) "
+                f"and controls.npz beside {weights_path.name}."
+            )
+        source_config = load_json(metadata_path).get("physics_config")
+        if not isinstance(source_config, dict):
+            raise ValueError(f"Warm-start metadata {metadata_path} is missing physics_config.")
+
+    model_settings = source_config.get("model_settings", {})
+    if "controls" in model_settings:
+        try:
+            source_controls = model_settings["controls"]
+            return int(source_controls["flux"]["coefficient_count"]) + int(
+                source_controls["charge"]["coefficient_count"]
+            )
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError(
+                f"Warm-start config in {run_directory} does not use the active controls schema."
+            ) from error
+    try:
+        return int(model_settings["n_flux"]) + int(model_settings["n_charge"])
+    except (KeyError, TypeError, ValueError) as error:
+        raise ValueError(
+            f"Warm-start config in {run_directory} is missing control counts."
+        ) from error
+
+
 def load_warm_start_controls(
     warm_start_path: str | Path,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Load and validate the physical controls stored beside warm-start weights."""
     weights_path = Path(warm_start_path)
     run_directory = weights_path.parent
-    config_path = run_directory / "physics_config.json"
+    source_count = _warm_start_coefficient_count(run_directory, weights_path)
     controls_path = run_directory / "controls.npz"
-    if not config_path.is_file() or not controls_path.is_file():
+    if not controls_path.is_file():
         raise FileNotFoundError(
-            "A projected warm start requires physics_config.json and controls.npz "
-            f"beside {weights_path.name}."
+            "A projected warm start requires physics_config.json (or legacy metadata.json) "
+            f"and controls.npz beside {weights_path.name}."
         )
-
-    source_config = load_json(config_path)
-    try:
-        source_controls = source_config["model_settings"]["controls"]
-        source_count = int(source_controls["flux"]["coefficient_count"]) + int(
-            source_controls["charge"]["coefficient_count"]
-        )
-    except (KeyError, TypeError, ValueError) as error:
-        raise ValueError(
-            f"Warm-start config {config_path} does not use the active controls schema."
-        ) from error
 
     source_weights = np.asarray(np.load(weights_path, allow_pickle=False), dtype=float)
     if source_weights.shape != (source_count,):
@@ -486,6 +510,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         help="Coefficient standard deviation for --fixed-flux random_sine.",
     )
+    parser.add_argument(
+        "--flux-scale",
+        type=float,
+        default=None,
+        help="Optional per-coordinate CMA-ES std multiplier for active flux weights.",
+    )
+    parser.add_argument(
+        "--charge-scale",
+        type=float,
+        default=None,
+        help="Optional per-coordinate CMA-ES std multiplier for active charge weights.",
+    )
     return parser
 
 
@@ -565,6 +601,8 @@ def main() -> None:
             "charge_mode_override": args.charge_mode,
             "fixed_flux_override": args.fixed_flux,
             "sigma0_mode": args.sigma0_mode,
+            "flux_scale": args.flux_scale,
+            "charge_scale": args.charge_scale,
             "initialization_scheme": args.initialization,
             "warm_start_weights_path": (
                 args.warm_start if args.initialization == "warm_start" else None
@@ -683,6 +721,21 @@ def main() -> None:
         write_json(output_path / "metadata.json", metadata)
         write_provisional_summary(progress)
 
+    coordinate_scales: np.ndarray | None = None
+    if args.flux_scale is not None or args.charge_scale is not None:
+        flux_scale = 1.0 if args.flux_scale is None else float(args.flux_scale)
+        charge_scale = 1.0 if args.charge_scale is None else float(args.charge_scale)
+        if not np.isfinite(flux_scale) or flux_scale <= 0.0:
+            raise ValueError("--flux-scale must be finite and positive.")
+        if not np.isfinite(charge_scale) or charge_scale <= 0.0:
+            raise ValueError("--charge-scale must be finite and positive.")
+        coordinate_scales = np.concatenate(
+            [
+                np.full(simulator.n_flux_controls, flux_scale, dtype=float),
+                np.full(simulator.n_charge_controls, charge_scale, dtype=float),
+            ]
+        )
+
     try:
         result = run_cmaes(
             simulator,
@@ -695,6 +748,7 @@ def main() -> None:
             workers=args.workers,
             initial_weights=initial_weights,
             initial_reward=initial_center_population,
+            coordinate_scales=coordinate_scales,
             on_generation=save_checkpoint,
             should_stop=lambda: termination_requested,
         )

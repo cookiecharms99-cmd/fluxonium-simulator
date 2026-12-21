@@ -18,24 +18,23 @@ cutoff, seed, evaluation count, and best reproduced `P(g,0)`.
 intrinsically difficult, or because our initial parameter scaling/search setup
 is poor?
 
-Start all arms from the same saved 150-ns reference flux waveform
-`reference_6h_legacy_4776599`, with the calibrated charge drive and cutoff 20.
+Start all arms from the same saved 150-ns reference flux waveform, with the calibrated charge drive and cutoff 20.
 Use the same total **objective-evaluation** budget, not merely the same number
 of generations.
 
-- [ ] **A. Charge-only refinement** — hold the saved flux waveform fixed;
+- [x] **A. Charge-only refinement** — hold the saved flux waveform fixed;
   optimize 20 calibrated charge-correction coefficients. This is the positive
   control; the earlier result reached about 0.995930.
-- [ ] **B. Naive joint refinement** — activate 40 flux + 20 charge
+- [x] **B. Naive joint refinement** — activate 40 flux + 20 charge
   coefficients from that same physical starting pulse, using one shared CMA-ES
   scale. This establishes the cost of the current parameterization.
-- [ ] **C. Scaled joint refinement** — same as B, but use independent initial
+- [x] **C. Scaled joint refinement** — same as B, but use independent initial
   flux and charge coordinate scales chosen from physical waveform RMS changes.
   This is the main engineering test.
 
 Interpretation:
 
-- If C beats B and approaches A, scaling/initialization was the major issue.
+- If C beats B and approaches A, scaling/initialization was the major issue. -> CONCLUSION!! 
 - If A remains better than C, staged optimization matches the conditional
   physics better than one-shot joint CMA-ES.
 - If none improve from the reference pulse, investigate charge-basis limits or

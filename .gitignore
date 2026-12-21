@@ -19,19 +19,26 @@ __pycache__/
 output/
 
 
+# Generated qutip code
+*.qutip*/*
+
 # Generated plots
 *.png
 *.jpg
 *.jpeg
 *.svg
+!assets/
+!assets/*.png
 
-
+#
 
 
 # Private
 Notes/
 
-References/
+References/Research-Texts
+References/README.md
+References/fluxonium-project-handoff.docx
 
 # Jupyter notebook checkpoints
 .ipynb_checkpoints/

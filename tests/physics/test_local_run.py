@@ -24,7 +24,7 @@ pytestmark = pytest.mark.skip(
     )
 )
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RUN_DIRECTORY = PROJECT_ROOT / "data/output/cmaes/10min_local_20261023T213448Z"
 
 

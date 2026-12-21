@@ -1,27 +1,13 @@
-"""Checks for physically meaningful and numerically sound pulse initialization."""
+"""Checks for numerical projection and resampling of pulse initializations."""
 
 import numpy as np
 
 from source.control_initialization import (
     lst_sq_projection_charge_drive,
     lst_sq_projection_flux,
-    piecewise_pulse_init,
     resample_protocol_waveform,
 )
 from source.simulator import charge_fourier_basis, sine_basis
-
-
-def test_legacy_piecewise_pulse_has_expected_150_ns_schedule() -> None:
-    """The professor-inspired pulse ramps, holds at quarter flux, then returns."""
-    times = np.array([0.0, 5.0, 10.0, 50.0, 110.0, 130.0, 150.0])
-
-    pulse = piecewise_pulse_init(times)
-
-    np.testing.assert_allclose(
-        pulse,
-        [np.pi, 3 * np.pi / 4, np.pi / 2, np.pi / 2, np.pi / 2, 3 * np.pi / 4, np.pi],
-        atol=1e-12,
-    )
 
 
 def test_least_squares_projection_recovers_known_sine_weights() -> None:

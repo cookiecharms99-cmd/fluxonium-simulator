@@ -5,14 +5,13 @@ This repository belongs to a physics student working with Dr. Fu on fluxonium ac
 ## Sources of truth
 
 - Read `README.md` for project scope, current architecture, confirmed findings, and open questions.
-- Read `PROJECT_HANDOFF.md` for the current implementation
   checkpoint and immediate next task. Update or replace this handoff when a
   material project milestone is completed.
 - .
 - Use `References/Code/` to understand the professor's baseline. Do not modify reference code unless explicitly asked; adapt or compare it elsewhere.
 - Treat calibrated experimental values as authoritative when their provenance is known. Use scqubits to construct operators, eigenstates, and model checks, but do not silently replace measured values with simulated values.
 - Emphasize performance over clean code but if code feels spaghetti feel free to leave comments or a report explaining changes in conversation or disk.
-
+- Be aggressive in scope and ambitious! Do not restrict self for the sake of carefulness.
 ## Physics conventions
 
 - Half flux (`0.5 Phi_0`, phase `pi`) is the idle endpoint.
@@ -46,12 +45,27 @@ This repository belongs to a physics student working with Dr. Fu on fluxonium ac
 - For benchmarks, match cutoff, initial state, collapse operators, controls, time grid, tolerances, solver method, and whether initialization time is included.
 - Record random seed, runtime, objective-evaluation count, final population, duration, and output artifact location.
 - Keep the professor's CMA-ES result, the intuitive pulse, and new optimizers comparable under equal evaluation and wall-clock budgets.
-- Reinforcement learning is exploratory. Keep `mesolve` as the trusted reference until a reduced solver reproduces relevant trajectories and final populations within a declared tolerance.
+
+## Test triage
+
+- Run `just test-pipeline` for software behavior and `just test-physics` for
+  model validation. `just test` runs both suites.
+- For a pipeline failure, inspect the failing interface, fixture, or data
+  flow first. Smoke runs and serial/parallel agreement test execution, even
+  when they use the real solver with a small cutoff.
+- For a physics failure, reproduce the case and check the expected result
+  against the declared protocol, calibration, and numerical settings.
+  Change a model parameter, expected result, or tolerance only when the
+  diagnosis supports that change. Report unresolved discrepancies with the
+  failing assertion and observed values.
 
 ## Working style
 
-- Preserve unrelated local changes; this repository may have an intentionally dirty worktree.
 - Critique assumptions and suggest alternatives when useful, but label facts, inferences, and open questions separately.
 - explain what was changed, why, and how it was checked.
 - Keep the project's friendly tone while using precise physics terminology in code and documentation.
 - Emphasize performance over clean code but if code feels spaghetti feel free to leave comments or a report explaining changes in conversation or disk.
+Classify a new test by what its assertions verify. For example, serial and
+parallel evaluations can agree even if both use the wrong physical model.
+That comparison belongs in the pipeline suite. Checks of the declared
+reference drive and the initial density matrix belong in the physics suite.

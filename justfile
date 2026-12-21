@@ -16,9 +16,17 @@ desc:
 latest_data num:
     find data/output/cmaes -mindepth 1 -maxdepth 1 -type d -print0 | xargs -0 ls -dt | head -n {{ num }}
 
-# Run test suite!
+# Run both automated suites.
 test:
     uv run pytest -q
+
+# Check config, runner, optimizer, and artifact behavior.
+test-pipeline:
+    uv run pytest -q tests/pipeline
+
+# Check model conventions, waveforms, and numerical behavior.
+test-physics:
+    uv run pytest -q tests/physics
 
 # Direct, scriptable entry points. Append any underlying script flags after
 # the declared recipe arguments; see `just manual` for examples.

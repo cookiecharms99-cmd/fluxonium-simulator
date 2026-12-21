@@ -5,11 +5,12 @@ from pathlib import Path
 
 import numpy as np
 
+from source.control_initialization import piecewise_pulse_init
 from source.simulator import FluxoniumResetSimulator
 
 duration = 20.0
 
-project_root = Path(__file__).resolve().parents[1]
+project_root = Path(__file__).resolve().parents[2]
 params_path = project_root / "config" / "device_calibrated.json"
 
 with open(params_path, "r") as file:
@@ -68,3 +69,16 @@ def test_instantaneous_pathway_diagnostics_start_in_the_idle_mixture() -> None:
     )
     np.testing.assert_allclose(diagnostics.trace, 1.0, atol=1e-10)
     assert np.all(diagnostics.cavity_photon_number >= -1e-12)
+
+
+def test_legacy_piecewise_pulse_has_expected_150_ns_schedule() -> None:
+    """The professor-inspired pulse ramps, holds at quarter flux, then returns."""
+    times = np.array([0.0, 5.0, 10.0, 50.0, 110.0, 130.0, 150.0])
+
+    pulse = piecewise_pulse_init(times)
+
+    np.testing.assert_allclose(
+        pulse,
+        [np.pi, 3 * np.pi / 4, np.pi / 2, np.pi / 2, np.pi / 2, 3 * np.pi / 4, np.pi],
+        atol=1e-12,
+    )

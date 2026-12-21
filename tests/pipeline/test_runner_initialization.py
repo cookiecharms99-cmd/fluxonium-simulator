@@ -15,6 +15,7 @@ from main.run_cmaes import (
     evaluate_protocol_center,
     fill_initial_weights,
     load_parent_final_sigma,
+    load_warm_start_controls,
     select_sigma0,
 )
 from source.simulator import charge_fourier_basis, sine_basis
@@ -392,3 +393,63 @@ def test_runner_warm_start_rejects_missing_or_incomplete_artifact(tmp_path) -> N
     np.save(incomplete_path, np.zeros(simulator.n_controls - 1))
     with pytest.raises(FileNotFoundError, match="physics_config.json"):
         fill_initial_weights(**common_arguments, warm_start_path=incomplete_path)
+
+
+def test_runner_warm_start_accepts_legacy_metadata_counts(tmp_path) -> None:
+    times = np.linspace(0.0, DEFAULT_DURATION, 21)
+    weights = np.array([0.2, -0.1, 0.05])
+    weights_path = tmp_path / "best_weights.npy"
+    np.save(weights_path, weights)
+    (tmp_path / "metadata.json").write_text(
+        json.dumps({"physics_config": {"model_settings": {"n_flux": 3, "n_charge": 0}}}),
+        encoding="utf-8",
+    )
+    np.savez(
+        tmp_path / "controls.npz",
+        times=times,
+        external_phase=np.full_like(times, np.pi),
+        charge_drive=np.zeros_like(times),
+    )
+
+    loaded_times, loaded_flux, loaded_charge = load_warm_start_controls(weights_path)
+    np.testing.assert_allclose(loaded_times, times)
+    np.testing.assert_allclose(loaded_flux, np.pi)
+    np.testing.assert_allclose(loaded_charge, 0.0)
+
+
+def test_cmaes_validates_and_accepts_coordinate_scales() -> None:
+    from source.optimization.cmaes import run_cmaes
+
+    class QuadraticSimulator:
+        n_controls = 3
+
+        @staticmethod
+        def final_ground_population(weights, times):
+            return float(1.0 - np.sum(np.asarray(weights) ** 2))
+
+    sim = QuadraticSimulator()
+    times = np.linspace(0.0, 1.0, 5)
+    with pytest.raises(ValueError, match="coordinate_scales"):
+        run_cmaes(
+            sim,
+            {},
+            times,
+            generations=1,
+            population_size=4,
+            sigma0=0.1,
+            seed=1,
+            coordinate_scales=[1.0, 0.0, 1.0],
+        )
+
+    result = run_cmaes(
+        sim,
+        {},
+        times,
+        generations=1,
+        population_size=4,
+        sigma0=0.1,
+        seed=1,
+        initial_weights=np.zeros(3),
+        coordinate_scales=[0.25, 0.25, 1.0],
+    )
+    assert np.isfinite(result.best_reward)

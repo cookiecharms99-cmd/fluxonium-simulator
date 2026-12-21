@@ -218,6 +218,7 @@ def run_cmaes(
     workers: int = 1,
     initial_weights: np.ndarray | None = None,
     initial_reward: float | None = None,
+    coordinate_scales: Sequence[float] | None = None,
     on_generation: GenerationCallback | None = None,
     should_stop: StopRequested | None = None,
 ) -> CMAESResult:
@@ -251,14 +252,25 @@ def run_cmaes(
     if not np.isfinite(initial_reward):
         raise ValueError("initial_reward must be finite.")
 
+    cma_options: dict[str, object] = {
+        "popsize": population_size,
+        "seed": seed,
+        "verbose": -9,
+    }
+    if coordinate_scales is not None:
+        scales = np.asarray(coordinate_scales, dtype=float)
+        if scales.shape != (simulator.n_controls,):
+            raise ValueError(
+                f"Expected {simulator.n_controls} coordinate scales, got {scales.shape}."
+            )
+        if not np.all(np.isfinite(scales)) or np.any(scales <= 0.0):
+            raise ValueError("coordinate_scales must be finite and positive.")
+        cma_options["CMA_stds"] = scales.tolist()
+
     strategy = cma.CMAEvolutionStrategy(
         initial_weights,
         sigma0,
-        {
-            "popsize": population_size,
-            "seed": seed,
-            "verbose": -9,
-        },
+        cma_options,
     )
 
     if workers == 1:

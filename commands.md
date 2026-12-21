@@ -10,6 +10,10 @@ when their full `--help` is useful.
 # Run all automated checks.
 just test
 
+# Run one suite on its own.
+just test-pipeline
+just test-physics
+
 # Show saved output directories, newest first.
 just latest_data 10
 just list-runs

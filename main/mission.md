@@ -53,7 +53,7 @@ Current files:
 
 - `source/optimization/cmaes.py`: reusable CMA-ES and multiprocessing machinery.
 - `main/run_cmaes.py`: current experiment entry point.
-- `tests/test_cmaes_multiprocessing.py`: serial/parallel consistency test.
+- `tests/pipeline/test_cmaes_multiprocessing.py`: serial/parallel consistency test.
 
 ## Next mission: reproducible small campaign
 

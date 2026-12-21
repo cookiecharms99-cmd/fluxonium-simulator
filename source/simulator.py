@@ -11,7 +11,6 @@ import scipy.sparse as sp
 from scqubits import Fluxonium
 
 from . import control_initialization as control_init
-from . import control_expressions as control_expr
 
 def phase_from_flux(flux_quanta: float | np.ndarray) -> float | np.ndarray:
     """Convert Phi_ext / Phi_0 to the dimensionless Josephson phase."""
@@ -416,105 +415,6 @@ class FluxoniumResetSimulator:
             [self.h_drive, controls.charge_drive],
         ]
 
-    def hamiltonian_compiled(self, weights, times) -> qt.QobjEvo:
-        weights = np.asarray(weights, dtype=float)
-
-        if weights.shape != (self.n_controls,):
-            raise ValueError(
-                f"Expected {self.n_controls} weights, got {weights.shape}."
-            )
-
-        flux_weights = weights[:self.n_flux_controls]
-        charge_weights = weights[self.n_flux_controls:]
-        T = float(times[-1])
-
-        # Flux coefficients
-        if self.n_flux_controls != 0:
-            expression = control_expr.sine_expression(
-                count=self.n_flux_controls,
-                prefix="flux",
-            )
-
-            phase_expression = f"idle + ({expression})"
-
-            args = {
-                f"flux{i}": float(w)
-                for i, w in enumerate(flux_weights)
-            }
-            args["idle"] = self.idle_phase
-            args["T"] = T
-
-            cos_coef = qt.coefficient(
-                f"cos({phase_expression})", args=args
-            )
-            sin_coef = qt.coefficient(
-                f"sin({phase_expression})", args=args
-            )
-
-        else:
-            flux_pulse = self.build_flux_pulse(flux_weights, times)
-
-            cos_coef = qt.coefficient(
-                np.cos(flux_pulse), tlist=times
-            )
-            sin_coef = qt.coefficient(
-                np.sin(flux_pulse), tlist=times
-            )
-
-        # Charge coefficient
-        if self.n_charge_controls != 0:
-            expression = control_expr.fourier_expression(
-                count=self.n_charge_controls,
-                prefix="charge",
-            )
-
-            args = {
-                f"charge{i}": float(w)
-                for i, w in enumerate(charge_weights)
-            }
-            args["T"] = T
-
-            charge_mode = self.control_settings["charge"]["mode"]
-
-            if charge_mode == "free_fourier":
-                charge_expression = expression
-
-            else:
-                args["A0"] = float(self.physics["Omega"]) / float(
-                    self.physics["n_ef"]
-                )
-                args["w"] = float(self.physics["omega_ef"])
-
-                if charge_mode == "calibrated_plus_fourier_correction":
-                    charge_expression = (
-                        f"(A0 + ({expression})) * sin(w*t)"
-                    )
-
-                elif charge_mode == "calibrated_times_one_plus_fourier_correction":
-                    charge_expression = (
-                        f"A0 * (1 + ({expression})) * sin(w*t)"
-                    )
-
-                else:
-                    raise RuntimeError(
-                        f"Unexpected charge mode: {charge_mode!r}"
-                    )
-
-            charge = qt.coefficient(charge_expression, args=args)
-
-        else:
-            charge_drive = self.build_charge_drive(charge_weights, times)
-            charge = qt.coefficient(charge_drive, tlist=times)
-
-        return qt.QobjEvo([
-            self.h_static,
-            [self.h_cos, cos_coef],
-            [self.h_sin, sin_coef],
-            [self.h_drive, charge],
-        ])
-
-
-
     def collapse_operators(
         self, cavity_decay_rate: float | None = None
     ) -> list[qt.Qobj]:
@@ -582,39 +482,6 @@ class FluxoniumResetSimulator:
             options=options,
         )
 
-    def evolve_compiled(
-        self,
-        weights: np.ndarray,
-        times: np.ndarray,
-        *,
-        initial_state: qt.Qobj | None = None,
-        e_ops: Sequence[qt.Qobj] | None = None,
-        cavity_decay_rate: float | None = None,
-        store_states: bool = False,
-    ):
-        """Evolve preconstructed controls using the shared device model."""
-        c_ops = self.c_ops
-        if cavity_decay_rate is not None:
-            c_ops = self.collapse_operators(cavity_decay_rate)
-
-        options = dict(self.solver_options)
-        if store_states:
-            options["store_states"] = True
-
-        return qt.mesolve(
-            self.hamiltonian_compiled(weights, times),
-            self.initial_state
-            if initial_state is None
-            else initial_state,  # Q: does this check inside hinder performance?
-            times,
-            c_ops=c_ops,
-            e_ops=e_ops,
-            options=options,
-        )
-
-
-
-
     def final_ground_population(
         self,
         weights: Sequence[float],
@@ -622,11 +489,6 @@ class FluxoniumResetSimulator:
     ) -> float:
         """Return the final P(g, 0) at the idle bias; the reset objective."""
         result = self.evolve(weights, times, e_ops=[self.ground_projector])
-        return float(np.real(result.expect[0][-1]))
-    def final_ground_population_compiled(
-        self, weights, times
-    ):
-        result = self.evolve_compiled(weights, times, e_ops = [self.ground_projector])
         return float(np.real(result.expect[0][-1]))
     # I will comment this out for now because I do not think it is needed anymore.
     # def ground_population(
