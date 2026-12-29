@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reset loss landscape</title>
+<style>
+body { margin:0 auto;max-width:850px;color:var(--foreground,#182e42);font:14px var(--font-sans,system-ui,sans-serif) }
+header,footer { display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;justify-content:space-between }
+h2 { font-size:16px;margin:5px 0 }
+p { margin:4px 0;color:var(--muted-foreground,#51677b);font-size:12px;line-height:1.55 }
+button { cursor:pointer;background:transparent;color:inherit;border:1px solid var(--border,#bac9d5);border-radius:6px;padding:5px 9px }
+canvas { display:block;width:100%;height:395px;cursor:grab;touch-action:none }
+canvas:active { cursor:grabbing }
+output { display:block;font:12px var(--font-mono,monospace);padding:9px 0;border-top:1px solid var(--border,#c9d4de);line-height:1.65 }
+@media(max-width:500px){canvas{height:310px}}
+</style>
+<header><h2>Change in reset loss</h2><div><button id="top">Top view</button> <button id="reset">Reset view</button></div></header>
+<p id="description"></p>
+<canvas tabindex="0" aria-label="Loss surface. Drag or use the arrow keys to rotate. Hover over a simulated point for details."></canvas>
+<output id="reading"></output>
+<footer><p>Drag to rotate. Hover or tap to inspect a point.</p><p>Orange marks the saved pulse. Lower is better.</p></footer>
+<script>
+const {axis, loss, duration, cutoff, block, dimension, labels} = __LANDSCAPE_DATA__;
+const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const last = axis.length-1, mid = last/2, center = loss[mid][mid];
+const units=labels ? 1 : 1e6, scaleXY=labels ? 1 : 1000;
+const change = loss.map(row=>row.map(value=>(value-center)*units));
+const low = Math.min(...change.flat()), high = Math.max(...change.flat());
+const span = high-low || 1;
+let yaw=-0.58, tilt=0.74, down=null, selected=[mid,mid], points;
+document.querySelector('#description').textContent =
+  duration+' ns · cutoff '+cutoff+' · '+dimension+' '+block+' coefficients · '+axis.length+' × '+axis.length+' simulations. '+(labels ? 'Height is the signed change in loss.' : 'Height is in millionths of probability.');
+function color(t) {
+  const stops=[[56,34,112],[55,91,140],[31,147,141],[99,200,98],[252,231,60]];
+  const k=Math.min(3,Math.floor(t*4)), a=stops[k], b=stops[k+1];
+  return 'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*(t*4-k))).join(',')+')';
+}
+function draw() {
+  const w=canvas.clientWidth, h=canvas.clientHeight, ratio=window.devicePixelRatio||1;
+  canvas.width=w*ratio;canvas.height=h*ratio;ctx.scale(ratio,ratio);
+  const ink=getComputedStyle(document.body).color;
+  const scale=Math.min((w-72)/2.84,(h-66)/(2.84*Math.sin(tilt)+1.01*Math.cos(tilt)));
+  const c=Math.cos(yaw), s=Math.sin(yaw), a=Math.sin(tilt), b=Math.cos(tilt);
+  function project(x,y,z){
+    const depth=x*s+y*c;
+    return [w/2+scale*(x*c-y*s), h/2-scale*(depth*a+(z-.5)*1.01*b), depth*b-z*1.01*a];
+  }
+  function line(p,q,style,width=1) {
+    ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
+    ctx.strokeStyle=style;ctx.lineWidth=width;ctx.stroke();
+  }
+  function dot(p,r,fill){
+    ctx.beginPath();ctx.arc(p[0],p[1],r,0,2*Math.PI);ctx.fillStyle=fill;
+    ctx.fill();ctx.strokeStyle='white';ctx.lineWidth=1.3;ctx.stroke();
+  }
+  function label(text, p, dy=0){
+    ctx.fillStyle=ink;ctx.font='12px system-ui';ctx.textAlign='center';
+    const margin=ctx.measureText(text).width/2+2;
+    ctx.fillText(text,Math.max(margin,Math.min(w-margin,p[0])),Math.max(13,Math.min(h-3,p[1]+dy)));
+  }
+  const fx=s>=0?-1:1, fy=c>=0?-1:1;
+  ctx.globalAlpha=.21;
+  for (let i=0;i<=last;i++){
+    const v=2*i/last-1;
+    line(project(v,-1,0),project(v,1,0),ink);
+    line(project(-1,v,0),project(1,v,0),ink);
+  }
+  ctx.globalAlpha=1;
+  points=change.map((row,j)=>row.map((v,i)=>project(2*i/last-1,2*j/last-1,(v-low)/span)));
+  const faces=[];
+  for(let j=0;j<last;j++)for(let i=0;i<last;i++){
+    const ids=[[j,i],[j,i+1],[j+1,i+1],[j+1,i]];
+    const vertices=ids.map(([r,k])=>points[r][k]);
+    const mean=ids.reduce((sum,[r,k])=>sum+change[r][k],0)/4;
+    faces.push({vertices,mean,depth:vertices.reduce((sum,p)=>sum+p[2],0)});
+  }
+  for(const {vertices,mean} of faces.sort((p,q)=>q.depth-p.depth)){
+    ctx.beginPath();for(const p of vertices)ctx.lineTo(p[0],p[1]);ctx.closePath();
+    ctx.fillStyle=color((mean-low)/span);ctx.fill();
+    ctx.strokeStyle='rgba(15,35,54,.38)';ctx.lineWidth=.9;ctx.stroke();
+  }
+
+  if (tilt<1.43){
+    const zx=c*s>=0?-fx:fx, zy=c*s>=0?fy:-fy;
+    line(project(zx,zy,0),project(zx,zy,1),ink);
+    for(const z of [0,.5,1]){
+      const p=project(zx,zy,z);p[0]+=p[0]<w/2?-24:24;
+      label((low+z*span).toPrecision(3),p,4);
+    }
+  }
+  label('x · '+(labels?.[0] ?? 'Descent'),project(0,fy*1.13,0),15);
+  label('y · '+(labels?.[1] ?? 'Perpendicular'),project(fx*1.13,0,0),15);
+  const radius=(axis[last]*scaleXY).toPrecision(2);
+  for(const t of [-1,1]){
+    const tick=(t<0?'−':'+')+radius;
+    label(tick,project(t,fy*1.21,0),9);
+    label(tick,project(fx*1.21,t,0),9);
+  }
+  const [r,k]=selected;
+  dot(points[mid][mid],5,'#ee5925');
+  if(r!==mid||k!==mid)dot(points[r][k],4,'#112736');
+  const axisValue=value=>(value*scaleXY).toFixed(3)+(labels?'':' × 10⁻³');
+  document.querySelector('#reading').textContent =
+    'x '+axisValue(axis[k])+'   ·   y '+axisValue(axis[r])+
+    '   ·   P(g,0) '+(1-loss[r][k]).toFixed(11)+'   ·   Δloss '+change[r][k].toFixed(6)+(labels?'':' × 10⁻⁶');
+}
+function pick(event){
+  const rect=canvas.getBoundingClientRect();
+  let distance=24;
+  points.forEach((row,r)=>row.forEach(([x,y],k)=>{
+    const d=Math.hypot(event.clientX-rect.left-x,event.clientY-rect.top-y);
+    if(d<distance){selected=[r,k];distance=d;}
+  }));
+}
+function rotate(dx,dy){
+  yaw+=dx;tilt=Math.max(.10,Math.min(Math.PI/2,tilt+dy));draw();
+}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY];pick(e);draw()};
+canvas.onpointermove=e=>{
+  if(down){rotate((e.clientX-down[0])*.01,(e.clientY-down[1])*.01);down=[e.clientX,e.clientY]}
+  else{pick(e);draw()}
+};
+canvas.onpointerup=canvas.onpointercancel=()=>{down=null};
+canvas.onkeydown=e=>{
+  const step={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];
+  if(step){e.preventDefault();rotate(...step)}
+};
+document.querySelector('#reset').onclick=()=>{yaw=-.58;tilt=.74;selected=[mid,mid];draw()};
+document.querySelector('#top').onclick=()=>{yaw=0;tilt=Math.PI/2;draw()};
+new ResizeObserver(draw).observe(canvas);draw();
+</script>
+</html>

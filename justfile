@@ -65,3 +65,11 @@ ez_cutoff_audit:
 # Quick benchmark on a selected run directory.
 ez_benchmark_run:
     uv run main/benchmark_simulator.py --run "$(ls -1td --time=birth data/output/cmaes/*/ 2>/dev/null | fzf)"
+
+# Profile a saved solve or the CMA-ES runner, including checkpoint I/O.
+profile +args:
+    uv run python main/profile_reset.py {{ args }}
+
+# Sample and visualize a saved pulse's local loss surface.
+landscape +args:
+    uv run python main/plot_landscape.py {{ args }}

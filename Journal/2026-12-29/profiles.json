@@ -1,0 +1,564 @@
+{
+  "benchmark": {
+    "campaign": {
+      "generations": 0,
+      "population_size": 16,
+      "samples_by_worker_count": {}
+    },
+    "construction": {
+      "max_seconds": 0.0026243519969284534,
+      "median_seconds": 0.002467582991812378,
+      "min_seconds": 0.0024002069840207696,
+      "samples_seconds": [
+        0.0026243519969284534,
+        0.002467582991812378,
+        0.0024002069840207696
+      ]
+    },
+    "control_configuration": {
+      "charge": {
+        "coefficient_count": 0,
+        "mode": "calibrated_plus_fourier_correction"
+      },
+      "flux": {
+        "coefficient_count": 40,
+        "fixed_default": "idle"
+      }
+    },
+    "cutoff": 20,
+    "duration_ns": 150.0,
+    "environment": {
+      "git_revision": "c2b188b71ab3750ce0905adfacd4f50c6f81e7e5",
+      "platform": "Linux-6.19.8-surface-3-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]"
+    },
+    "fresh_simulator_plus_solve": {
+      "max_seconds": 4.070000068983063,
+      "median_seconds": 4.000758337962907,
+      "min_seconds": 3.884862820035778,
+      "samples_seconds": [
+        4.000758337962907,
+        3.884862820035778,
+        4.070000068983063
+      ]
+    },
+    "repetitions": 3,
+    "run_directory": "data/output/cmaes/flux_150ns_dimtest_40_4939854",
+    "simulator_source": "working_tree",
+    "solve_on_shared_simulator": {
+      "max_seconds": 3.840258968004491,
+      "median_seconds": 3.8194947080337442,
+      "min_seconds": 3.819486503954977,
+      "samples_seconds": [
+        3.840258968004491,
+        3.8194947080337442,
+        3.819486503954977
+      ]
+    },
+    "warmups": 1
+  },
+  "loop": {
+    "environment": {
+      "git_revision": "c2b188b71ab3750ce0905adfacd4f50c6f81e7e5",
+      "platform": "Linux-6.19.8-surface-3-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]"
+    },
+    "generation_intervals_seconds": [
+      17.867598591023125,
+      17.750659021025058
+    ],
+    "inclusive_stages": {
+      "ask": {
+        "calls": 2,
+        "seconds": 0.000495061,
+        "self_seconds": 3.8175e-05
+      },
+      "checkpoint": {
+        "calls": 2,
+        "seconds": 0.0033341330000000004,
+        "self_seconds": 4.176e-05
+      },
+      "controls": {
+        "calls": 13,
+        "seconds": 0.00148991,
+        "self_seconds": 0.00018016900000000002
+      },
+      "generations": {
+        "calls": 1,
+        "seconds": 35.620042303000005,
+        "self_seconds": 0.00014734
+      },
+      "hamiltonian_list": {
+        "calls": 10,
+        "seconds": 0.00010196200000000001,
+        "self_seconds": 0.00010196200000000001
+      },
+      "initial_center": {
+        "calls": 1,
+        "seconds": 4.360162111,
+        "self_seconds": 1.5252e-05
+      },
+      "integration": {
+        "calls": 5000,
+        "seconds": 43.907761453000006,
+        "self_seconds": 0.003337343
+      },
+      "mesolve": {
+        "calls": 10,
+        "seconds": 44.175426831,
+        "self_seconds": 0.000820767
+      },
+      "objective": {
+        "calls": 10,
+        "seconds": 44.177602895,
+        "self_seconds": 0.00016835800000000002
+      },
+      "scipy_rhs": {
+        "calls": 429734,
+        "seconds": 35.395026808000004,
+        "self_seconds": 35.31170084
+      },
+      "serial_population": {
+        "calls": 2,
+        "seconds": 35.614379070000005,
+        "self_seconds": 1.8391e-05
+      },
+      "simulator_setup": {
+        "calls": 2,
+        "seconds": 0.013997316000000001,
+        "self_seconds": 3.299e-05
+      },
+      "solver_run": {
+        "calls": 10,
+        "seconds": 44.111116550000006,
+        "self_seconds": 0.008945335
+      },
+      "tell": {
+        "calls": 2,
+        "seconds": 0.0014551850000000001,
+        "self_seconds": 3.7505e-05
+      }
+    },
+    "mode": "loop",
+    "physics_config": {
+      "model_settings": {
+        "controls": {
+          "charge": {
+            "coefficient_count": 0,
+            "mode": "calibrated_plus_fourier_correction"
+          },
+          "flux": {
+            "coefficient_count": 40,
+            "fixed_default": "idle"
+          }
+        },
+        "cutoff": 20,
+        "num_t_steps": 500,
+        "qutip_opts": {
+          "qutip_atol": 1e-08,
+          "qutip_method": null,
+          "qutip_nsteps": 20000,
+          "qutip_rtol": 1e-06
+        }
+      },
+      "physics": {
+        "EC": 1.531,
+        "EJ": 4.164,
+        "EL": 0.685,
+        "Omega": 0.213,
+        "cavity": {
+          "coupling": 0.46932079985285463,
+          "decay_rate": 0.15707963267948966,
+          "frequency": 6.5172172187
+        },
+        "flux_vals": {
+          "idle_flux": 0.5,
+          "interaction_flux": 0.25
+        },
+        "n_ef": 0.304437775,
+        "n_gf": 0.374859134,
+        "omega_ef": 1.78991881,
+        "omega_lc": 2.89652896
+      }
+    },
+    "profile_scope": "serial",
+    "profiled_seconds": 44.21082517702598,
+    "profiler": "cProfile",
+    "run": "local_scratch/dec29/loop/campaign",
+    "run_parameters": {
+      "charge_count_override": null,
+      "charge_mode_override": null,
+      "charge_scale": null,
+      "duration_ns": 150.0,
+      "effective_physics_config_artifact": "physics_config.json",
+      "fixed_flux_override": null,
+      "flux_count_override": null,
+      "flux_scale": null,
+      "generations": 2,
+      "initial_weight_count": 40,
+      "initialization_scheme": "piecewise_lstsq",
+      "physics_config_path": "config/device_calibrated.json",
+      "population_size": 4,
+      "seed": 1234,
+      "sigma0": 0.01,
+      "sigma0_mode": "fixed",
+      "sigma0_source": "explicit --sigma0",
+      "time_steps": 500,
+      "warm_start_transfer": null,
+      "warm_start_weights_path": null,
+      "workers": 1
+    },
+    "summary": {
+      "artifacts_sha256": {
+        "best_weights.npy": "e14e681f9cc11c973cbe49ccfd86e056128ec9d370635070f3a2d55200423875",
+        "controls.npz": "cae628cfe61aa68944e2ccf0bfe2119914460d2a9a5eb7c2ba2c4bbdb73de810",
+        "history.csv": "0463d53e26d9ef888ddfc2af099208a1e3a9c2561b9335ed1b9d19a95d74ab4f",
+        "initial_weights.npy": "47a463601510190a239de9062cbac58b3e27fe94ee24fb50161655e5a1f29e78"
+      },
+      "best_final_ground_population": 0.9430217762413663,
+      "completed_generations": 2,
+      "duration_ns": 150.0,
+      "elapsed_seconds": 39.986612659005914,
+      "final_sigma": 0.008886118650025485,
+      "fresh_reproduction_population": 0.9430217762413663,
+      "initial_center_population": 0.9315470962387207,
+      "objective_evaluations": 9,
+      "reproduction_delta": 0.0,
+      "requested_generations": 2,
+      "status": "completed",
+      "stop_reason": "requested_generation_count_reached"
+    },
+    "threads": {
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "versions": {
+      "cma": "4.4.4",
+      "numpy": "2.5.0",
+      "qutip": "5.3.0",
+      "scipy": "1.18.0",
+      "scqubits": "4.3.1"
+    }
+  },
+  "parent": {
+    "environment": {
+      "git_revision": "c2b188b71ab3750ce0905adfacd4f50c6f81e7e5",
+      "platform": "Linux-6.19.8-surface-3-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]"
+    },
+    "generation_intervals_seconds": [
+      11.677487501990981,
+      9.676585656008683
+    ],
+    "inclusive_stages": {
+      "ask": {
+        "calls": 2,
+        "seconds": 0.0005570717039518058,
+        "self_seconds": 4.1099207010120153e-05
+      },
+      "checkpoint": {
+        "calls": 2,
+        "seconds": 0.025005710136611015,
+        "self_seconds": 6.123678758740425e-05
+      },
+      "controls": {
+        "calls": 5,
+        "seconds": 0.0009179840562865138,
+        "self_seconds": 6.624491652473807e-05
+      },
+      "generations": {
+        "calls": 1,
+        "seconds": 21.37096926436061,
+        "self_seconds": 0.00016721809515729547
+      },
+      "hamiltonian_list": {
+        "calls": 2,
+        "seconds": 2.5740009732544422e-05,
+        "self_seconds": 2.5740009732544422e-05
+      },
+      "initial_center": {
+        "calls": 1,
+        "seconds": 4.371048705012072,
+        "self_seconds": 1.0036979801952839e-05
+      },
+      "integration": {
+        "calls": 1000,
+        "seconds": 8.634283873834647,
+        "self_seconds": 0.0007408956298604608
+      },
+      "mesolve": {
+        "calls": 2,
+        "seconds": 8.701025533373468,
+        "self_seconds": 0.00023085280554369092
+      },
+      "objective": {
+        "calls": 2,
+        "seconds": 8.701909457508009,
+        "self_seconds": 2.7345959097146988e-05
+      },
+      "pool_map_including_wait": {
+        "calls": 2,
+        "seconds": 21.343178472481668,
+        "self_seconds": 9.527080692350864e-06
+      },
+      "scipy_rhs": {
+        "calls": 85685,
+        "seconds": 6.978796626906842,
+        "self_seconds": 6.954891242494341
+      },
+      "simulator_setup": {
+        "calls": 2,
+        "seconds": 0.018021881172899157,
+        "self_seconds": 3.936805296689272e-05
+      },
+      "solver_run": {
+        "calls": 2,
+        "seconds": 8.679475574637763,
+        "self_seconds": 0.0019146435661241412
+      },
+      "tell": {
+        "calls": 2,
+        "seconds": 0.001807785069104284,
+        "self_seconds": 4.578306106850505e-05
+      }
+    },
+    "mode": "loop",
+    "physics_config": {
+      "model_settings": {
+        "controls": {
+          "charge": {
+            "coefficient_count": 0,
+            "mode": "calibrated_plus_fourier_correction"
+          },
+          "flux": {
+            "coefficient_count": 40,
+            "fixed_default": "idle"
+          }
+        },
+        "cutoff": 20,
+        "num_t_steps": 500,
+        "qutip_opts": {
+          "qutip_atol": 1e-08,
+          "qutip_method": null,
+          "qutip_nsteps": 20000,
+          "qutip_rtol": 1e-06
+        }
+      },
+      "physics": {
+        "EC": 1.531,
+        "EJ": 4.164,
+        "EL": 0.685,
+        "Omega": 0.213,
+        "cavity": {
+          "coupling": 0.46932079985285463,
+          "decay_rate": 0.15707963267948966,
+          "frequency": 6.5172172187
+        },
+        "flux_vals": {
+          "idle_flux": 0.5,
+          "interaction_flux": 0.25
+        },
+        "n_ef": 0.304437775,
+        "n_gf": 0.374859134,
+        "omega_ef": 1.78991881,
+        "omega_lc": 2.89652896
+      }
+    },
+    "profile_scope": "parent_main_thread",
+    "profiled_seconds": 30.590794795018155,
+    "profiler": "profile",
+    "run": "local_scratch/dec29/parent/campaign",
+    "run_parameters": {
+      "charge_count_override": null,
+      "charge_mode_override": null,
+      "charge_scale": null,
+      "duration_ns": 150.0,
+      "effective_physics_config_artifact": "physics_config.json",
+      "fixed_flux_override": null,
+      "flux_count_override": null,
+      "flux_scale": null,
+      "generations": 2,
+      "initial_weight_count": 40,
+      "initialization_scheme": "piecewise_lstsq",
+      "physics_config_path": "config/device_calibrated.json",
+      "population_size": 4,
+      "seed": 1234,
+      "sigma0": 0.01,
+      "sigma0_mode": "fixed",
+      "sigma0_source": "explicit --sigma0",
+      "time_steps": 500,
+      "warm_start_transfer": null,
+      "warm_start_weights_path": null,
+      "workers": 2
+    },
+    "summary": {
+      "artifacts_sha256": {
+        "best_weights.npy": "e14e681f9cc11c973cbe49ccfd86e056128ec9d370635070f3a2d55200423875",
+        "controls.npz": "cae628cfe61aa68944e2ccf0bfe2119914460d2a9a5eb7c2ba2c4bbdb73de810",
+        "history.csv": "3eeb27231f7243fe3ecb78fc9fd331492292fd13942a98192abc68f940f18f34",
+        "initial_weights.npy": "47a463601510190a239de9062cbac58b3e27fe94ee24fb50161655e5a1f29e78"
+      },
+      "best_final_ground_population": 0.9430217762413663,
+      "completed_generations": 2,
+      "duration_ns": 150.0,
+      "elapsed_seconds": 25.99986765702488,
+      "final_sigma": 0.008886118650025485,
+      "fresh_reproduction_population": 0.9430217762413663,
+      "initial_center_population": 0.9315470962387207,
+      "objective_evaluations": 9,
+      "reproduction_delta": 0.0,
+      "requested_generations": 2,
+      "status": "completed",
+      "stop_reason": "requested_generation_count_reached"
+    },
+    "threads": {
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "versions": {
+      "cma": "4.4.4",
+      "numpy": "2.5.0",
+      "qutip": "5.3.0",
+      "scipy": "1.18.0",
+      "scqubits": "4.3.1"
+    }
+  },
+  "plain_serial_summary": {
+    "artifacts_sha256": {
+      "best_weights.npy": "e14e681f9cc11c973cbe49ccfd86e056128ec9d370635070f3a2d55200423875",
+      "controls.npz": "cae628cfe61aa68944e2ccf0bfe2119914460d2a9a5eb7c2ba2c4bbdb73de810",
+      "history.csv": "c2354e6e5490216be9fc4ab69a70f2d91636d5f0e0676237fe4f1ea6efe9b68c",
+      "initial_weights.npy": "47a463601510190a239de9062cbac58b3e27fe94ee24fb50161655e5a1f29e78"
+    },
+    "best_final_ground_population": 0.9430217762413663,
+    "completed_generations": 2,
+    "duration_ns": 150.0,
+    "elapsed_seconds": 39.95599071099423,
+    "final_sigma": 0.008886118650025485,
+    "fresh_reproduction_population": 0.9430217762413663,
+    "initial_center_population": 0.9315470962387207,
+    "objective_evaluations": 9,
+    "reproduction_delta": 0.0,
+    "requested_generations": 2,
+    "status": "completed",
+    "stop_reason": "requested_generation_count_reached"
+  },
+  "replay": {
+    "baseline_population": 0.9954442714148741,
+    "baseline_seconds": 4.243570849997923,
+    "duration_ns": 150.0,
+    "environment": {
+      "git_revision": "c2b188b71ab3750ce0905adfacd4f50c6f81e7e5",
+      "platform": "Linux-6.19.8-surface-3-x86_64-with-glibc2.39",
+      "python": "3.12.3 (main, Mar 23 2026, 19:04:32) [GCC 13.3.0]"
+    },
+    "inclusive_stages": {
+      "controls": {
+        "calls": 1,
+        "seconds": 0.00021895100000000003,
+        "self_seconds": 1.4883000000000001e-05
+      },
+      "hamiltonian_list": {
+        "calls": 1,
+        "seconds": 8.752e-06,
+        "self_seconds": 8.752e-06
+      },
+      "integration": {
+        "calls": 500,
+        "seconds": 4.405825714000001,
+        "self_seconds": 0.000352012
+      },
+      "mesolve": {
+        "calls": 1,
+        "seconds": 4.432247387,
+        "self_seconds": 7.5257e-05
+      },
+      "objective": {
+        "calls": 1,
+        "seconds": 4.4325612,
+        "self_seconds": 1.9319000000000003e-05
+      },
+      "scipy_rhs": {
+        "calls": 43050,
+        "seconds": 3.5219752950000003,
+        "self_seconds": 3.5123780850000004
+      },
+      "simulator_setup": {
+        "calls": 1,
+        "seconds": 0.007141270000000001,
+        "self_seconds": 2.5834e-05
+      },
+      "solver_run": {
+        "calls": 1,
+        "seconds": 4.426913045,
+        "self_seconds": 0.000954189
+      }
+    },
+    "mode": "solve",
+    "objective_evaluations": 2,
+    "physics_config": {
+      "model_settings": {
+        "controls": {
+          "charge": {
+            "coefficient_count": 0,
+            "mode": "calibrated_plus_fourier_correction"
+          },
+          "flux": {
+            "coefficient_count": 40,
+            "fixed_default": "idle"
+          }
+        },
+        "cutoff": 20,
+        "num_t_steps": 500,
+        "qutip_opts": {
+          "qutip_atol": 1e-08,
+          "qutip_method": null,
+          "qutip_nsteps": 20000,
+          "qutip_rtol": 1e-06
+        }
+      },
+      "physics": {
+        "EC": 1.531,
+        "EJ": 4.164,
+        "EL": 0.685,
+        "Omega": 0.213,
+        "cavity": {
+          "coupling": 0.46932079985285463,
+          "decay_rate": 0.15707963267948966,
+          "frequency": 6.5172172187
+        },
+        "flux_vals": {
+          "idle_flux": 0.5,
+          "interaction_flux": 0.25
+        },
+        "n_ef": 0.304437775,
+        "n_gf": 0.374859134,
+        "omega_ef": 1.78991881,
+        "omega_lc": 2.89652896
+      }
+    },
+    "profiled_population": 0.9954442714148741,
+    "profiled_seconds": 4.439905972976703,
+    "profiler": "cProfile",
+    "run": "data/output/cmaes/flux_150ns_dimtest_40_4939854",
+    "source_seed": 40,
+    "threads": {
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1"
+    },
+    "time_samples": 500,
+    "versions": {
+      "cma": "4.4.4",
+      "numpy": "2.5.0",
+      "qutip": "5.3.0",
+      "scipy": "1.18.0",
+      "scqubits": "4.3.1"
+    }
+  }
+}

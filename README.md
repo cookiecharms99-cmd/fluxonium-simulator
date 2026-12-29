@@ -1,6 +1,6 @@
 # Fluxonium Reset Optimization
 
-*(Last updated: 2026-12-21)*
+*(Last updated: 2026-12-29)*
 
 When a superconducting qubit is used in a computation or measurement, resetting it back to its ground state quickly and reliably is essential before the next cycle begins, so we can well use the qubit again! If qubits couldn't be reset imagine how expensive that would be!
 
@@ -113,6 +113,10 @@ just plot continue_abc_C_pop32_150ns-20261212T090634Z -- --population-cutoff 20
 just audit continue_abc_C_pop32_150ns-20261212T090634Z -- --cutoffs 20 40
 just benchmark continue_abc_C_pop32_150ns-20261212T090634Z -- --repetitions 3 --warmups 1
 
+# Profile a saved solve or the full CMA-ES runner with checkpoints
+just profile solve flux_150ns_dimtest_40_4939854
+just profile loop -- --full-physics --generations 2 --popsize 4 --workers 1 --initialization piecewise_lstsq
+
 # Interactive fzf helpers (requires fzf; batcat optional for `just manual`)
 just ez_plot --population-cutoff 20
 just ez_cutoff_audit
@@ -161,6 +165,8 @@ Local experiment scripts live in [scripts/](scripts/), and cluster SLURM scripts
 | `main/run_cmaes.py` | CLI entry point for small smoke runs or full-physics CMA-ES campaigns. |
 | `main/plot_run.py` / `main/analyze_run.py` | Plotting, pathway diagnostics, and convergence-rate analysis for saved runs. |
 | `main/benchmark_simulator.py` | Timing benchmark for setup vs. `mesolve` solve overhead. |
+| `main/profile_reset.py` | Function profiles for saved weights and the real serial or parallel CMA-ES runner. See [usage](commands.md#find-where-time-goes). |
+| `scripts/cutoff_reliability.py` | Repeat the [three-pulse cutoff experiment](Journal/2026-12-29-profiling-and-cutoff.md) from frozen inputs or local data. |
 | `config/device_calibrated.json` | Active calibrated-device and full-physics baseline config; CLI flags declare each experiment. |
 | `config/legacy_configs/baseline_reset.json` | Historical pre-refactor baseline description (not a runnable simulator config). |
 | `tests/` | Automated `tests/pipeline/` and `tests/physics/` suites. |
@@ -179,10 +185,12 @@ Local experiment scripts live in [scripts/](scripts/), and cluster SLURM scripts
 - **Interaction neighborhood:** At $0.25\,\Phi_0$, the bare $g \to f$ transition is ~31.23 MHz detuned from the configured cavity frequency, and the coupled spectrum shows the expected avoided crossing between $|f,0\rangle$- and $|g,1\rangle$-dominated states.
 
 ### Model Behavior & Code Findings
-- **Cutoff behavior:** Cutoff 8 is only for fast pipeline smoke checks (not physically accurate). Cutoff 13 is accurate enough for quick checks around $0.99$, while cutoff 20 is the standard full-physics baseline (verified against cutoff 40 in audits).
+- **Cutoff behavior:** Cutoff 8 is only for fast pipeline smoke checks (not physically accurate). Use 13 for coarse screening and 20 for the standard baseline. In a [three-pulse audit](Journal/2026-12-29-profiling-and-cutoff.md#cutoff-result), the maximum absolute shift from 40 was 0.00207 at 13 and 0.0000204 at 20. The largest shift at 20 came from the middle-quality pulse. Recheck small gains and borderline scores at higher cutoffs.
 - **Joint optimization scaling:** Earlier joint flux + charge runs struggled because of coordinate scaling, not because joint control doesn't work. In the 150 ns A/B/C comparison (`Journal/2026-12-11-ABC-joint-experiment.md`), scaling flux steps relative to charge steps (`flux_scale = 0.25`, `charge_scale = 1.0`) beat both naive joint (`0.995657`) and charge-only (`0.995930`) at 9,601 evaluations (`0.996873`), and continued to `0.997539` with warm-start continuation.
 
-## Performance findings 
+## Performance findings
+
+- A [150 ns cutoff-20 profile](Journal/2026-12-29-profiling-and-cutoff.md#profiling-results) spent 35.614 of 35.620 serial generation seconds evaluating candidates. Integration dominated the solve. The two-worker profile measures time waiting for the population, including worker computation.
 - Caching static operators and using sparse operators improves objective-evaluation speed.
 - Using qutip's Cython string formulation for hamiltonian construction seemed to *deter* performance somewhat.
 

@@ -528,8 +528,8 @@ def build_parser() -> argparse.ArgumentParser:
 # --------------------------------------------------------------
 
 
-def main() -> None:
-    args = build_parser().parse_args()
+def main(argv: list[str] | None = None) -> None:
+    args = build_parser().parse_args(argv)
     physics_path = Path(args.physics_config)
     if not physics_path.is_absolute():
         physics_path = PROJECT_ROOT / physics_path
@@ -585,7 +585,7 @@ def main() -> None:
     # -----------------Save meta data -------
     metadata = {
         "status": "running",
-        "command": sys.argv,
+        "command": sys.argv if argv is None else [str(Path(__file__)), *argv],
         "mode": "full" if args.full_physics else "smoke",
         "physics_config": physics_config,
         "optimizer_config": "Currently deprecated",
