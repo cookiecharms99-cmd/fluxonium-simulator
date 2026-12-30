@@ -41,13 +41,17 @@ interpreting the [three planes and 96 random directions](commands.md#wide-charge
 The eight-hour budget allows partial results. Compare the loss surfaces
 and check any apparent improvement at higher cutoff before drawing conclusions.
 
-## Broad flux patch submitted on 2026-12-29
+## Broad flux patch completed on 2026-12-30
 
-After the charge survey completed, the Surface service
-`flux-random-patch-20261230T031326Z` started a 12-hour random scan of the
-40 flux coefficients, with the calibrated charge drive fixed. It uses the
-saved 150 ns flux-only pulse as its anchor, seed 12029, 20,000 planned points,
-and log-uniform coefficient-space offsets from 0.02 to 4.0. Output is under
+The Surface service `flux-random-patch-20261230T031326Z` completed 20,000
+random samples in 9 h 26 min across log-uniform offsets from 0.02 to 4.0 in
+all 40 flux coefficients, with the calibrated charge drive held fixed. Its
+best P(g,0) was 0.995673941630 at offset 0.02061, versus 0.995444271415 at
+the saved center. Replays at cutoffs 20, 30 and 40 showed a consistent gain
+of about 2.31e-4. The result is a small local improvement near the minimum
+sampled radius. Next, inspect its flux waveform against the calibrated
+experimental range before using it as a pulse proposal. The full score cloud
+and samples are on the Surface under
 `local_scratch/flux-random-patch-20261230T031326Z/`. See the
-[launch and interpretation notes](commands.md#broad-random-flux-patch) and
-check `progress.json` before interpreting results.
+[journal](Journal/2026-12-29-flux-random-patch.md) and
+[launch notes](commands.md#broad-random-flux-patch).

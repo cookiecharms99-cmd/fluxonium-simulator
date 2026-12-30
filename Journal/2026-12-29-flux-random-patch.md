@@ -32,11 +32,38 @@ Checkpoints and the score plot are written under
 `local_scratch/flux-random-patch-20261230T031326Z/` on the Surface. The sample
 archive stores every sampled coefficient vector, its radius and final P(g,0).
 
-## Submission checkpoint
+## Results
 
 Service `flux-random-patch-20261230T031326Z` was submitted at 22:13 EST on
-2026-12-29. The initial center replay matched the saved score exactly. The
-long random survey is in progress. Read its `progress.json` and inspect the
-latest plot before drawing conclusions. Large coefficient offsets can make
-the simulated flux waveform very different from calibrated experimental
-controls.
+2026-12-29 and completed 20,000 random samples plus the center replay in
+33,998.7 s (9 h 26 min 39 s). The center replay matched the saved score
+exactly. Across sampled radii, the median P(g,0) fell as offsets grew.
+
+| Euclidean offset | Samples | Median P(g,0) | Best P(g,0) |
+| --- | ---: | ---: | ---: |
+| 0.02–0.05 | 3,546 | 0.99111 | 0.99567 |
+| 0.05–0.10 | 2,624 | 0.97354 | 0.99497 |
+| 0.10–0.25 | 3,479 | 0.91533 | 0.99275 |
+| 0.25–0.50 | 2,599 | 0.76173 | 0.98096 |
+| 0.50–1.00 | 2,653 | 0.52796 | 0.95529 |
+| 1.00–2.00 | 2,503 | 0.33480 | 0.88080 |
+| 2.00–4.00 | 2,596 | 0.20020 | 0.66129 |
+
+The highest score was 0.995673941630243 at radius 0.0206112457, close to
+the smallest sampled radius. The change from the saved center was about
++2.30e-4. This looks like a small local improvement, rather than evidence of
+a distant high-scoring region in this patch. The score remains below the
+project's 0.999 target.
+
+I replayed the saved center and best random candidate at cutoffs 20, 30 and
+40 using the same stored solver tolerances. The gains were +2.2967e-4,
++2.3078e-4 and +2.3078e-4, respectively. This supports the improvement at
+these three cutoffs. It does not validate hardware feasibility or establish
+that another region outside the sampled patch cannot score higher.
+
+The score cloud and radial summary (`random_flux_patch.png`) and full
+`samples.npz` are on the Surface under
+`local_scratch/flux-random-patch-20261230T031326Z/`. Large coefficient
+offsets can make the simulated waveform very different from calibrated
+experimental controls. Inspect the best candidate's waveform against the
+experimentally allowed flux range before treating it as a pulse proposal.
