@@ -40,3 +40,14 @@ tighter tolerances. Check
 interpreting the [three planes and 96 random directions](commands.md#wide-charge-survey).
 The eight-hour budget allows partial results. Compare the loss surfaces
 and check any apparent improvement at higher cutoff before drawing conclusions.
+
+## Broad flux patch submitted on 2026-12-29
+
+After the charge survey completed, the Surface service
+`flux-random-patch-20261230T031326Z` started a 12-hour random scan of the
+40 flux coefficients, with the calibrated charge drive fixed. It uses the
+saved 150 ns flux-only pulse as its anchor, seed 12029, 20,000 planned points,
+and log-uniform coefficient-space offsets from 0.02 to 4.0. Output is under
+`local_scratch/flux-random-patch-20261230T031326Z/`. See the
+[launch and interpretation notes](commands.md#broad-random-flux-patch) and
+check `progress.json` before interpreting results.

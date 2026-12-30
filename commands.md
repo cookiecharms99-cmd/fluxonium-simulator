@@ -215,6 +215,28 @@ points. Each completed grid, for example `gradient/9/`, contains loss
 HTML plots. See `random_rays.png` for the spread across directions.
 Large offsets explore the simulation without checking hardware limits.
 
+## Broad random flux patch
+
+Launch the job with
+
+```bash
+bash scripts/submit_flux_random_patch.sh
+```
+
+This starts a 12-hour, eight-worker random survey of the 40 active flux
+coefficients around the saved 150 ns flux-only pulse. The calibrated charge
+drive remains fixed. Each sample uses an isotropic random direction in the
+full 40-dimensional coefficient space and a log-uniform Euclidean offset
+between 0.02 and 4.0 coefficient units. The seed is 12029. The default cap is
+20,000 samples, or the 12-hour budget if that arrives first.
+
+The service saves its `progress.json`, `samples.npz`, metadata and a current
+score-versus-offset plot under `local_scratch/flux-random-patch-<UTC stamp>/`.
+The samples archive contains coefficient vectors, their Euclidean offsets and
+final P(g,0). Check the service and progress file before using interim data.
+Large offsets are broad numerical probes and are not a hardware-feasibility
+check.
+
 ## Cluster helper
 
 ```bash

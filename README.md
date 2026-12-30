@@ -10,7 +10,7 @@ This project studies **active reset** of a fluxonium qubit coupled to a lossy mi
 
 ## Latest Results & Showcase
 
-- **Recent numerical studies:** [profiling, cutoff reliability, Powell finishing, and local and wide landscape work](Journal/2026-12-29-optimization-and-landscape.md). The wide Surface survey is still running. Check its progress before using interim samples.
+- **Recent numerical studies:** [profiling, cutoff reliability, Powell finishing, and local and wide landscape work](Journal/2026-12-29-optimization-and-landscape.md), plus a [broad random flux survey](Journal/2026-12-29-flux-random-patch.md) now running on the Surface. Check its progress before using interim samples.
 
 - **Best 150 ns reset:** **`0.997539`** final $P(g,0)$ via scaled joint flux + charge CMA-ES (`continue_abc_C_pop32_150ns-20261212T090634Z`, cutoff 20, 144,001 evaluations), building on the 150 ns A/B/C scaling experiment (`0.996873` $\to$ `0.997376` $\to$ `0.997539`).
 - **Shortest $> 0.99$ reset:** **`110 ns`** (shortest duration reaching $> 0.99$ fidelity so far).
