@@ -55,3 +55,17 @@ and samples are on the Surface under
 `local_scratch/flux-random-patch-20261230T031326Z/`. See the
 [journal](Journal/2026-12-29-flux-random-patch.md) and
 [launch notes](commands.md#broad-random-flux-patch).
+
+## Local flux gradient measured on 2026-12-30
+
+At the saved 150 ns flux pulse, paired differences with steps 0.001 and
+0.0005 agreed within 0.04% in relative gradient norm at cutoff 20.
+The steepest direction for increasing P(g,0) had initial slope 0.216 per
+unit of coefficient offset. At cutoff 30, a step of 0.0005 in that same
+direction gained 5.61e-5, whereas the cutoff-20 slice had already lost
+4.00e-4 by step 0.002. The direction toward the best random sample was
+84° from the gradient and gained 2.05e-4 at step 0.01 in the cutoff-20 slice.
+These measurements suggest testing a local optimizer that adapts to
+curvature, with a controlled step size and matched evaluation budget.
+The 212-evaluation follow-up took 467 s. The scripts, directional samples,
+gradient estimates and plots are under `local_scratch/flux-gradient-audit/`.

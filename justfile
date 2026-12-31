@@ -52,6 +52,14 @@ list-runs:
 pull-cluster-data:
     rsync -avz --progress jseepaul2023@athene-login.hpc.fau.edu:~/fluxonium-simulator/data/output/cmaes/ ./data/output/cmaes/
 
+# Pull completed Surface random-flux survey artifacts, with resumable partials.
+pull-surface-data host="surface" run="flux-random-patch-20261230T031326Z":
+    mkdir -p "local_scratch/{{ run }}" && rsync -avz --progress --partial --update "{{ host }}:~/Documents/05_Research/Fluxonium-Optimization/local_scratch/{{ run }}/" "local_scratch/{{ run }}/"
+
+# Pull CMA-ES output from Mochi into the local run archive.
+pull-mochi-data host="mochi":
+    mkdir -p data/output/cmaes && rsync -avz --progress --partial --update "{{ host }}:~/Documents/05_Research/Fluxonium-Optimization/data/output/cmaes/" ./data/output/cmaes/
+
 # Interactive helpers for local exploration. They require fzf.
 # Example: just ez_plot --population-cutoff 13
 ez_plot +args="":
